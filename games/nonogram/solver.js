@@ -67,48 +67,69 @@ export function solveLine(state, c) {
   return out;
 }
 
+// Returns the number of propagation sweeps needed (>=1) or 0 if line logic alone can't finish it.
 export function lineSolvable(rows, cols, R, C) {
   const g = Array.from({ length: R }, () => new Array(C).fill(0));
-  let changed = true;
+  let changed = true, sweeps = 0;
   while (changed) {
-    changed = false;
+    changed = false; sweeps++;
     for (let r = 0; r < R; r++) {
-      const nl = solveLine(g[r], rows[r]); if (!nl) return false;
+      const nl = solveLine(g[r], rows[r]); if (!nl) return 0;
       for (let c = 0; c < C; c++) if (nl[c] !== g[r][c]) { g[r][c] = nl[c]; changed = true; }
     }
     for (let c = 0; c < C; c++) {
       const col = g.map((row) => row[c]);
-      const nl = solveLine(col, cols[c]); if (!nl) return false;
+      const nl = solveLine(col, cols[c]); if (!nl) return 0;
       for (let r = 0; r < R; r++) if (nl[r] !== g[r][c]) { g[r][c] = nl[r]; changed = true; }
     }
   }
-  return g.every((row) => row.every((v) => v !== 0));
+  return g.every((row) => row.every((v) => v !== 0)) ? sweeps : 0;
 }
 
-// Generate a puzzle: blob-like random picture that is solvable with line logic.
+function candidate(R, C, rand) {
+  const density = 0.4 + rand() * 0.16;
+  const mirror = rand() < 0.45; // symmetric pictures feel more like "images"
+  let g = Array.from({ length: R }, () => Array.from({ length: C }, () => (rand() < density ? 1 : 0)));
+  if (mirror) for (const row of g) for (let c = 0; c < C >> 1; c++) row[C - 1 - c] = row[c];
+  const passes = Math.min(R, C) >= 10 ? 1 + (rand() < 0.5 ? 1 : 0) : 1;
+  for (let p = 0; p < passes; p++) {
+    g = g.map((row, r) => row.map((v, c) => {
+      let s = 0, n = 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const rr = r + dr, cc = c + dc;
+        if (rr >= 0 && rr < R && cc >= 0 && cc < C) { s += g[rr][cc]; n++; }
+      }
+      const m = s / n;
+      return m >= 0.62 ? 1 : m <= 0.34 ? 0 : v;
+    }));
+  }
+  return g;
+}
+
+// Generate a puzzle: picture-like random grid, solvable by line logic alone.
+// Several valid candidates are scored and the most interesting one wins.
 export function generate(R, C, seed) {
   const rand = rng(seed);
-  for (let attempt = 0; attempt < 400; attempt++) {
-    const density = 0.5 + rand() * 0.15;
-    let g = Array.from({ length: R }, () => Array.from({ length: C }, () => (rand() < density ? 1 : 0)));
-    // smooth into shapes
-    const passes = R >= 10 ? 2 : 1;
-    for (let p = 0; p < passes; p++) {
-      g = g.map((row, r) => row.map((v, c) => {
-        let s = 0, n = 0;
-        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-          const rr = r + dr, cc = c + dc;
-          if (rr >= 0 && rr < R && cc >= 0 && cc < C) { s += g[rr][cc]; n++; }
-        }
-        const m = s / n;
-        return m > 0.55 ? 1 : m < 0.4 ? 0 : v;
-      }));
-    }
+  let best = null, found = 0;
+  const want = R * C <= 25 ? 4 : 8;
+  for (let attempt = 0; attempt < 600 && found < want; attempt++) {
+    const g = candidate(R, C, rand);
     const filled = g.flat().reduce((a, b) => a + b, 0) / (R * C);
-    if (filled < 0.3 || filled > 0.75) continue;
+    if (filled < 0.36 || filled > 0.64) continue;
     const rows = g.map(clues);
     const cols = Array.from({ length: C }, (_, c) => clues(g.map((row) => row[c])));
-    if (lineSolvable(rows, cols, R, C)) return { R, C, grid: g, rows, cols, seed };
+    const all = rows.concat(cols);
+    const full = all.filter((l, i) => l.length === 1 && l[0] === (i < R ? C : R)).length;
+    const blank = all.filter((l) => !l.length).length;
+    if (full + blank > Math.max(1, (R + C) / 10)) continue;
+    const sweeps = lineSolvable(rows, cols, R, C);
+    if (!sweeps) continue;
+    found++;
+    const runs = all.reduce((a, l) => a + l.length, 0) / all.length;
+    const score = runs * 2 + Math.min(sweeps, 12) * 0.35 + rand() * 0.5;
+    if (!best || score > best.score) best = { score, R, C, grid: g, rows, cols, seed };
   }
-  return null;
+  if (!best) return null;
+  delete best.score;
+  return best;
 }

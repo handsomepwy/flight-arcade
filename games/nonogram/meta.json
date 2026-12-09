@@ -1,7 +1,7 @@
 {
   "title": "Nonograms",
-  "tagline": "Endless picture-logic puzzles.",
+  "tagline": "Endless picture-logic puzzles, 5×5 to 25×25. Pure logic, no guessing.",
   "accent": "#2f7d6a",
   "order": 3,
-  "wip": true
+  "wip": false
 }

@@ -3,10 +3,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0f1a">
 <link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="style.css">
 <title>Nonograms</title>
-<style>body{display:grid;place-items:center;min-height:100vh;text-align:center;color:var(--muted)}</style>
 </head><body>
-<a class="back-link" href="../../index.html" aria-label="Back to menu">‹</a>
-<div><h1 style="color:var(--text)">Nonograms</h1><p>Coming soon.</p></div>
+
+<!-- Menu -->
+<section id="menu" class="screen">
+  <a class="back-link" href="../../index.html" aria-label="Back to menu">‹</a>
+  <div class="menu-inner">
+    <h1>Nonograms</h1>
+    <p class="sub">Fill cells so every row and column matches its numbers. Every puzzle is solvable by logic alone.</p>
+    <div id="sizes" class="sizes"></div>
+    <details class="howto">
+      <summary>How to play</summary>
+      <p>The numbers beside a row tell you the lengths of the filled runs in that row, in order, with at least one empty cell between runs. Same for columns.</p>
+      <p>Tap a cell to fill it, or drag to fill a line. Switch to <b>✕</b> to mark cells you know are empty. A bubble shows how many cells you are dragging over.</p>
+      <p><b>Hint</b> first points out mistakes; if there are none it fills in one cell that logic can prove, and highlights the line that proves it.</p>
+    </details>
+  </div>
+</section>
+
+<!-- Puzzle -->
+<section id="play" class="screen" hidden>
+  <header class="bar">
+    <button id="btnBack" class="icon" aria-label="Menu">‹</button>
+    <div class="title"><span id="pTitle"></span><span id="pTime" class="time">0:00</span></div>
+    <button id="btnMore" class="icon" aria-label="More">⋯</button>
+  </header>
+  <div id="wrap" class="wrap"><canvas id="cv"></canvas></div>
+  <nav class="tools">
+    <div class="seg" role="group">
+      <button id="mFill" class="on" aria-label="Fill mode"><span class="sq"></span></button>
+      <button id="mCross" aria-label="Cross mode">✕</button>
+    </div>
+    <button id="btnUndo" class="tool" aria-label="Undo">↶<small>Undo</small></button>
+    <button id="btnRedo" class="tool" aria-label="Redo">↷<small>Redo</small></button>
+    <button id="btnHint" class="tool" aria-label="Hint">?<small>Hint</small></button>
+  </nav>
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-card">
+      <button data-act="restart">Restart this puzzle</button>
+      <button data-act="skip">Skip to a new puzzle</button>
+      <label class="tog"><input type="checkbox" id="optAutoX"> Auto-✕ finished lines</label>
+      <button data-act="close" class="ghost">Close</button>
+    </div>
+  </div>
+  <div id="win" class="win" hidden>
+    <div class="win-card">
+      <h2>Solved!</h2>
+      <p id="winInfo"></p>
+      <div class="row">
+        <button id="winNext" class="primary">Next puzzle</button>
+        <button id="winMenu">Menu</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+</section>
+
+<script type="module" src="game.js"></script>
 </body></html>
