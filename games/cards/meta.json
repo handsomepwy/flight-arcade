@@ -1,7 +1,7 @@
 {
-  "title": "Deckbuilder",
-  "tagline": "Climb, fight, build your deck.",
-  "accent": "#b8452f",
+  "title": "Lanternfall",
+  "tagline": "Climb the Gloam. Build your deck. Keep the light.",
+  "accent": "#c4562f",
   "order": 2,
-  "wip": true
+  "wip": false
 }
