@@ -122,6 +122,7 @@ export class Game {
   _judgeTap(m) {
     if (this.pending >= this.hits.length) return;
     const h = this.hits[this.pending], w = this.win[this.pending];
+    if (h.auto) return;
     const d = m - h.time;
     if (d < -w.early) {
       if (d > -Math.max(2 * w.early, 0.2) && w.early >= W_NEAR) this._register('tooearly', h, false);
@@ -177,7 +178,7 @@ export class Game {
     if (this.paused) { this._draw(this._lastT ?? 0, 0); return; }
     const m = this.musicTime();
     // autoplay
-    if (this.autoplay) while (this.pending < this.hits.length && m >= this.hits[this.pending].time) this._register('perfect', this.hits[this.pending], true);
+    while (this.pending < this.hits.length && (this.autoplay || this.hits[this.pending].auto) && m >= this.hits[this.pending].time) this._register('perfect', this.hits[this.pending], true);
     // auto miss
     while (this.pending < this.hits.length && m > this.hits[this.pending].time + this.win[this.pending].late) {
       this._register('miss', this.hits[this.pending], true);

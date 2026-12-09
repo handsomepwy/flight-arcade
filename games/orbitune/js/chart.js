@@ -99,7 +99,8 @@ const mod = (a, m) => ((a % m) + m) % m;
 export function parseLevel(text) {
   const j = typeof text === 'string' ? parseLenientJSON(text) : text;
   const settings = j.settings || {};
-  let angles = Array.isArray(j.angleData) && j.angleData.length ? j.angleData.map(Number) : null;
+  const ad = Array.isArray(j.angleData) && j.angleData.length ? j.angleData : Array.isArray(j.angles) ? j.angles : null;
+  let angles = ad ? ad.map(Number) : null;
   if (!angles && typeof j.pathData === 'string') angles = pathToAngles(j.pathData);
   if (!angles || angles.length < 2) throw new Error('level has no path');
   const actions = (Array.isArray(j.actions) ? j.actions : [])
@@ -126,6 +127,7 @@ export function compileLevel(level) {
   let bpm = startBpm;
   let cw = true;
   let planets = 2;
+  let ox = 0, oy = 0, auto = false;
 
   // directions used for positions (midspin -> previous + 180)
   const floats = new Array(n);
@@ -144,7 +146,7 @@ export function compileLevel(level) {
   const tiles = new Array(n);
   let x = 0, y = 0;
   for (let i = 0; i < n; i++) {
-    let twirl = false, speed = 0, pause = 0, hold = 0;
+    let twirl = false, speed = 0, pause = 0, hold = 0, jx = 0, jy = 0;
     for (const a of byFloor.get(i) || []) {
       switch (a.eventType) {
         case 'Twirl': cw = !cw; twirl = !twirl; break;
@@ -163,6 +165,14 @@ export function compileLevel(level) {
           break;
         }
         case 'FreeRoam': case 'FreeRoamTwirl': case 'FreeRoamRemove': warnings.add('free-roam sections are not supported'); break;
+        case 'PositionTrack': {
+          if (a.editorOnly === true || a.editorOnly === 'Enabled') break;
+          const o = Array.isArray(a.positionOffset) ? a.positionOffset : [0, 0];
+          const dx = Number(o[0]) || 0, dy = Number(o[1]) || 0;
+          if (a.justThisTile === true || a.justThisTile === 'Enabled') { jx += dx; jy += dy; } else { ox += dx; oy += dy; }
+          break;
+        }
+        case 'AutoPlayTiles': auto = a.enabled === true || a.enabled === 'Enabled'; break;
         default: break; // visual events are ignored
       }
     }
@@ -183,7 +193,7 @@ export function compileLevel(level) {
     rel += hold * 360;
     const total = rel + pause * 180;
     const dur = (total / 180) * (60 / bpm);
-    tiles[i] = { x, y, dir: floats[i], dur, total, cw, bpm, midspin, twirl, speed, pause, hold, planets };
+    tiles[i] = { x: x + ox + jx, y: y + oy + jy, dir: floats[i], dur, total, cw, bpm, midspin, twirl, speed, pause, hold, planets, auto };
     x += Math.cos(floats[i] * Math.PI / 180);
     y += Math.sin(floats[i] * Math.PI / 180);
   }
@@ -198,7 +208,7 @@ export function compileLevel(level) {
   const hits = [];
   for (let i = 1; i < n; i++) {
     if (tiles[i - 1].dur <= 1e-9 && i > 1) continue; // landing right after a midspin is automatic
-    hits.push({ tile: i, time: tiles[i].start + offset });
+    hits.push({ tile: i, time: tiles[i].start + offset, auto: !!tiles[i - 1].auto });
   }
   const pitch = Number(settings.pitch) > 0 ? Number(settings.pitch) / 100 : 1;
   return {

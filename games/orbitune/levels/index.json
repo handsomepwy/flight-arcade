@@ -3,7 +3,7 @@
   "id": "funkorama",
   "title": "Funkorama",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 100.77,
+  "bpm": 101,
   "length": 201,
   "audio": "songs/funkorama.m4a",
   "charts": {
@@ -16,7 +16,7 @@
   "id": "itty-bitty-8-bit",
   "title": "Itty Bitty 8 Bit",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 108.79,
+  "bpm": 109.04,
   "length": 194,
   "audio": "songs/itty-bitty-8-bit.m4a",
   "charts": {
@@ -29,7 +29,7 @@
   "id": "local-forecast-elevator",
   "title": "Local Forecast - Elevator",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 108.98,
+  "bpm": 109.23,
   "length": 189,
   "audio": "songs/local-forecast-elevator.m4a",
   "charts": {
@@ -42,7 +42,7 @@
   "id": "pixelland",
   "title": "Pixelland",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 114.74,
+  "bpm": 115,
   "length": 234,
   "audio": "songs/pixelland.m4a",
   "charts": {
@@ -55,7 +55,7 @@
   "id": "galactic-rap",
   "title": "Galactic Rap",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 119.73,
+  "bpm": 120,
   "length": 142,
   "audio": "songs/galactic-rap.m4a",
   "charts": {
@@ -68,7 +68,7 @@
   "id": "inspired",
   "title": "Inspired",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 119.73,
+  "bpm": 120,
   "length": 286,
   "audio": "songs/inspired.m4a",
   "charts": {
@@ -81,7 +81,7 @@
   "id": "fluffing-a-duck",
   "title": "Fluffing a Duck",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 121.72,
+  "bpm": 121.99,
   "length": 67,
   "audio": "songs/fluffing-a-duck.m4a",
   "charts": {
@@ -94,7 +94,7 @@
   "id": "monkeys-spinning-monkeys",
   "title": "Monkeys Spinning Monkeys",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 143.67,
+  "bpm": 143.99,
   "length": 125,
   "audio": "songs/monkeys-spinning-monkeys.m4a",
   "charts": {
@@ -107,7 +107,7 @@
   "id": "electrodoodle",
   "title": "Electrodoodle",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 159.64,
+  "bpm": 160,
   "length": 166,
   "audio": "songs/electrodoodle.m4a",
   "charts": {
@@ -120,7 +120,7 @@
   "id": "sneaky-snitch",
   "title": "Sneaky Snitch",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 173.61,
+  "bpm": 174,
   "length": 137,
   "audio": "songs/sneaky-snitch.m4a",
   "charts": {
@@ -133,7 +133,7 @@
   "id": "hep-cats",
   "title": "Hep Cats",
   "artist": "Kevin MacLeod (incompetech.com)",
-  "bpm": 179.59,
+  "bpm": 180,
   "length": 251,
   "audio": "songs/hep-cats.m4a",
   "charts": {

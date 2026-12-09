@@ -2,3 +2,4 @@ test-music/
 _site/
 node_modules/
 *.zip
+packed/

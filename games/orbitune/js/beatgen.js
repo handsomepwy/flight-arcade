@@ -3,7 +3,8 @@
 //   const notes = pickNotes(a, 'easy' | 'normal' | 'hard');
 import { levelFromNotes } from './chart.js';
 
-const HOP_S = 0.01; // 10 ms analysis frames
+const HOP_S = 0.01; // ~10 ms analysis frames (exact value depends on sample rate)
+const ONSET_LAG = 0.065;
 
 function fftMag(re, im) { // in-place radix-2, returns nothing (re/im overwritten)
   const n = re.length;
@@ -47,6 +48,7 @@ function decimate(x, sr) {
 export function analyze(samples, sampleRate) {
   const { x, sr } = decimate(samples, sampleRate);
   const hop = Math.round(sr * HOP_S);
+  const hopS = hop / sr; // exact frame duration
   const N = 1024;
   const frames = Math.max(0, Math.floor((x.length - N) / hop));
   const win = new Float32Array(N);
@@ -78,11 +80,11 @@ export function analyze(samples, sampleRate) {
   const onset = new Float32Array(frames);
   for (let i = 0; i < frames; i++) onset[i] = 0.7 * env[i] + 0.3 * lowEnv[i];
 
-  const tempo = estimateTempo(onset);
+  const tempo = estimateTempo(onset, hopS);
   let beats = trackBeats(onset, tempo.period);
   // try to fit a constant grid
   const fit = fitGrid(beats);
-  let bpm = 60 / (fit.period * HOP_S);
+  let bpm = 60 / (fit.period * hopS);
   let grid = false;
   if (fit.resid < 1.6 && beats.length > 16) { // < 16 ms rms: treat as constant tempo
     grid = true;
@@ -93,10 +95,13 @@ export function analyze(samples, sampleRate) {
       if (t > last + 0.5) break;
       if (t >= 0) beats.push(t);
     }
-  } else bpm = 60 / (tempo.period * HOP_S);
+  } else bpm = 60 / (tempo.period * hopS);
 
+  // Frame times mark the window start, so detected onsets read early. Measured against
+  // hand-synced ADOFAI workshop charts: a constant +65 ms puts them on the music.
+  const lag = ONSET_LAG;
   return {
-    hop: HOP_S, onset, rms, beats: beats.map((b) => b * HOP_S), bpm, grid,
+    hop: hopS, lag, onset, rms, beats: beats.map((b) => b * hopS + lag), bpm, grid,
     duration: samples.length / sampleRate,
   };
 }
@@ -116,7 +121,7 @@ function normalize(a) {
   for (let i = 0; i < a.length; i++) a[i] = Math.min(1.5, a[i] / ref);
 }
 
-function estimateTempo(onset) {
+function estimateTempo(onset, HOP_S) {
   const minLag = Math.round(60 / 190 / HOP_S), maxLag = Math.round(60 / 65 / HOP_S);
   const n = onset.length;
   const ac = new Float32Array(maxLag + 2);
@@ -188,12 +193,13 @@ const DIFF = {
 export function pickNotes(an, difficulty = 'normal') {
   const cfg = DIFF[difficulty] || DIFF.normal;
   const { onset, rms, beats, hop } = an;
+  const lag = an.lag || 0;
   const at = (t, w = 0.03) => {
-    const a = Math.max(0, Math.floor((t - w) / hop)), b = Math.min(onset.length - 1, Math.ceil((t + w) / hop));
+    const a = Math.max(0, Math.floor((t - lag - w) / hop)), b = Math.min(onset.length - 1, Math.ceil((t - lag + w) / hop));
     let m = 0; for (let i = a; i <= b; i++) m = Math.max(m, onset[i]); return m;
   };
   const energyAt = (t0, t1) => {
-    const a = Math.max(0, Math.floor(t0 / hop)), b = Math.min(rms.length - 1, Math.ceil(t1 / hop));
+    const a = Math.max(0, Math.floor((t0 - lag) / hop)), b = Math.min(rms.length - 1, Math.ceil((t1 - lag) / hop));
     let s = 0; for (let i = a; i <= b; i++) s += rms[i]; return b >= a ? s / (b - a + 1) : 0;
   };
   // per-beat energy, smoothed, ranked 0..1
