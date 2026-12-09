@@ -59,7 +59,7 @@ function render() {
     }
   }
   const mapScroll = document.getElementById('mapwrap')?.scrollTop;
-  $app.dataset.act = run && ui.view === 'run' ? run.act : 1;
+  $app.dataset.tint = run && ui.view === 'run' ? run.act : 1;
   $app.innerHTML = html;
   if (run && ui.view === 'run' && run.screen === 'combat') layoutHand();
   if (run && ui.view === 'run' && run.screen === 'map') scrollMap(mapScroll);
@@ -434,8 +434,10 @@ let suppressClickUntil = 0;
 function bindTap(root, sel, fn) {
   let start = null;
   let lastFire = 0;
+  // Only match elements inside root, never root itself or its ancestors.
+  const find = (t) => { const el = t.closest(sel); return el && el !== root && root.contains(el) ? el : null; };
   root.addEventListener('pointerdown', (ev) => {
-    const el = ev.target.closest(sel);
+    const el = find(ev.target);
     start = el ? { el, id: ev.pointerId, x: ev.clientX, y: ev.clientY } : null;
   });
   root.addEventListener('pointerup', (ev) => {
@@ -448,7 +450,7 @@ function bindTap(root, sel, fn) {
   root.addEventListener('pointercancel', () => { start = null; });
   root.addEventListener('click', (ev) => {
     if (performance.now() - lastFire < 700 || performance.now() < suppressClickUntil) return;
-    const el = ev.target.closest(sel);
+    const el = find(ev.target);
     if (el && !el.disabled) fn(el, ev);
   });
 }

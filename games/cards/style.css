@@ -321,8 +321,8 @@ p { margin: .4em 0 .8em; }
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.7); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70%) scale(1); } }
 
 /* Per-act backdrop tint */
-#app[data-act="2"] { background: radial-gradient(900px 600px at 70% -10%, #1d3330 0%, transparent 70%), radial-gradient(700px 500px at 0% 110%, #2a2414 0%, transparent 70%), var(--bg); }
-#app[data-act="3"] { background: radial-gradient(900px 600px at 70% -10%, #1f2450 0%, transparent 70%), radial-gradient(700px 500px at 0% 110%, #2c1638 0%, transparent 70%), var(--bg); }
+#app[data-tint="2"] { background: radial-gradient(900px 600px at 70% -10%, #1d3330 0%, transparent 70%), radial-gradient(700px 500px at 0% 110%, #2a2414 0%, transparent 70%), var(--bg); }
+#app[data-tint="3"] { background: radial-gradient(900px 600px at 70% -10%, #1f2450 0%, transparent 70%), radial-gradient(700px 500px at 0% 110%, #2c1638 0%, transparent 70%), var(--bg); }
 .intent .inc { display: inline-flex; align-items: center; gap: 4px; font-size: 18px; background: #ff5d6c22; border: 1px solid #ff5d6c55; border-radius: 10px; padding: 1px 8px; }
 .intent .inc b { font-size: 19px; color: #ffb0b8; }
 .intent .inc small { font-size: 11px; color: var(--muted); text-transform: uppercase; }
