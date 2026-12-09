@@ -42,5 +42,5 @@ Every push to `main` deploys automatically (GitHub Actions, about 1 minute).
 ## Local dev
 
 `node tools/serve.mjs [port]` serves the repo with no caching. Use a different port per agent
-(main 8080, deckbuilder 8081). The service worker only registers over HTTPS or localhost,
+(main 8765, deckbuilder 8081; 8080 is taken by another app on this PC). The service worker only registers over HTTPS or localhost,
 so test offline behaviour on the real Pages site.

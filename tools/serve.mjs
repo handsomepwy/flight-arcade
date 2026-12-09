@@ -1,5 +1,5 @@
 // Local dev server. Rebuilds sw.js/games.json on every request, never caches.
-//   node tools/serve.mjs [port]      (default 8080)
+//   node tools/serve.mjs [port]      (default 8765)
 // Open http://localhost:PORT/ on this PC. The iPad can open http://<LAN-IP>:PORT/
 // to try touch controls, but the offline service worker only works over HTTPS
 // (i.e. the real GitHub Pages site).
@@ -9,7 +9,7 @@ import path from 'node:path';
 import { promises as fs } from 'node:fs';
 import { build, ROOT } from './build.mjs';
 
-const PORT = Number(process.argv[2] || process.env.PORT || 8080);
+const PORT = Number(process.argv[2] || process.env.PORT || 8765);
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json',

@@ -1,0 +1,145 @@
+[
+ {
+  "id": "funkorama",
+  "title": "Funkorama",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 100.77,
+  "length": 201,
+  "audio": "songs/funkorama.m4a",
+  "charts": {
+   "easy": "levels/funkorama-easy.adofai",
+   "normal": "levels/funkorama-normal.adofai",
+   "hard": "levels/funkorama-hard.adofai"
+  }
+ },
+ {
+  "id": "itty-bitty-8-bit",
+  "title": "Itty Bitty 8 Bit",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 108.79,
+  "length": 194,
+  "audio": "songs/itty-bitty-8-bit.m4a",
+  "charts": {
+   "easy": "levels/itty-bitty-8-bit-easy.adofai",
+   "normal": "levels/itty-bitty-8-bit-normal.adofai",
+   "hard": "levels/itty-bitty-8-bit-hard.adofai"
+  }
+ },
+ {
+  "id": "local-forecast-elevator",
+  "title": "Local Forecast - Elevator",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 108.98,
+  "length": 189,
+  "audio": "songs/local-forecast-elevator.m4a",
+  "charts": {
+   "easy": "levels/local-forecast-elevator-easy.adofai",
+   "normal": "levels/local-forecast-elevator-normal.adofai",
+   "hard": "levels/local-forecast-elevator-hard.adofai"
+  }
+ },
+ {
+  "id": "pixelland",
+  "title": "Pixelland",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 114.74,
+  "length": 234,
+  "audio": "songs/pixelland.m4a",
+  "charts": {
+   "easy": "levels/pixelland-easy.adofai",
+   "normal": "levels/pixelland-normal.adofai",
+   "hard": "levels/pixelland-hard.adofai"
+  }
+ },
+ {
+  "id": "galactic-rap",
+  "title": "Galactic Rap",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 119.73,
+  "length": 142,
+  "audio": "songs/galactic-rap.m4a",
+  "charts": {
+   "easy": "levels/galactic-rap-easy.adofai",
+   "normal": "levels/galactic-rap-normal.adofai",
+   "hard": "levels/galactic-rap-hard.adofai"
+  }
+ },
+ {
+  "id": "inspired",
+  "title": "Inspired",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 119.73,
+  "length": 286,
+  "audio": "songs/inspired.m4a",
+  "charts": {
+   "easy": "levels/inspired-easy.adofai",
+   "normal": "levels/inspired-normal.adofai",
+   "hard": "levels/inspired-hard.adofai"
+  }
+ },
+ {
+  "id": "fluffing-a-duck",
+  "title": "Fluffing a Duck",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 121.72,
+  "length": 67,
+  "audio": "songs/fluffing-a-duck.m4a",
+  "charts": {
+   "easy": "levels/fluffing-a-duck-easy.adofai",
+   "normal": "levels/fluffing-a-duck-normal.adofai",
+   "hard": "levels/fluffing-a-duck-hard.adofai"
+  }
+ },
+ {
+  "id": "monkeys-spinning-monkeys",
+  "title": "Monkeys Spinning Monkeys",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 143.67,
+  "length": 125,
+  "audio": "songs/monkeys-spinning-monkeys.m4a",
+  "charts": {
+   "easy": "levels/monkeys-spinning-monkeys-easy.adofai",
+   "normal": "levels/monkeys-spinning-monkeys-normal.adofai",
+   "hard": "levels/monkeys-spinning-monkeys-hard.adofai"
+  }
+ },
+ {
+  "id": "electrodoodle",
+  "title": "Electrodoodle",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 159.64,
+  "length": 166,
+  "audio": "songs/electrodoodle.m4a",
+  "charts": {
+   "easy": "levels/electrodoodle-easy.adofai",
+   "normal": "levels/electrodoodle-normal.adofai",
+   "hard": "levels/electrodoodle-hard.adofai"
+  }
+ },
+ {
+  "id": "sneaky-snitch",
+  "title": "Sneaky Snitch",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 173.61,
+  "length": 137,
+  "audio": "songs/sneaky-snitch.m4a",
+  "charts": {
+   "easy": "levels/sneaky-snitch-easy.adofai",
+   "normal": "levels/sneaky-snitch-normal.adofai",
+   "hard": "levels/sneaky-snitch-hard.adofai"
+  }
+ },
+ {
+  "id": "hep-cats",
+  "title": "Hep Cats",
+  "artist": "Kevin MacLeod (incompetech.com)",
+  "bpm": 179.59,
+  "length": 251,
+  "audio": "songs/hep-cats.m4a",
+  "charts": {
+   "easy": "levels/hep-cats-easy.adofai",
+   "normal": "levels/hep-cats-normal.adofai",
+   "hard": "levels/hep-cats-hard.adofai"
+  }
+ }
+]

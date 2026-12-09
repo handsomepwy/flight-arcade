@@ -1,12 +1,62 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0f1a">
 <link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="style.css">
 <title>Orbitune</title>
-<style>body{display:grid;place-items:center;min-height:100vh;text-align:center;color:var(--muted)}</style>
-</head><body>
-<a class="back-link" href="../../index.html" aria-label="Back to menu">‹</a>
-<div><h1 style="color:var(--text)">Orbitune</h1><p>Coming soon.</p></div>
-</body></html>
+</head>
+<body>
+<!-- HOME -->
+<section id="home" class="screen">
+  <header class="top">
+    <a class="icon-btn" href="../../index.html" aria-label="Back to arcade">‹</a>
+    <h1>Orbitune</h1>
+    <div class="spacer"></div>
+    <button class="chip" id="btn-cal"><span id="cal-label">Calibrate</span></button>
+    <button class="chip" id="btn-settings" aria-label="Settings">⚙︎</button>
+  </header>
+  <div id="cal-warn" class="banner" hidden>
+    <b>Calibrate first.</b> Bluetooth headphones delay the sound. Tap <b>Calibrate</b> once with the headphones you'll use.
+  </div>
+  <nav class="tabs">
+    <button data-tab="builtin" class="on">Built-in</button>
+    <button data-tab="songs">My songs</button>
+    <button data-tab="levels">Imported levels</button>
+  </nav>
+  <div class="actions" id="act-songs" hidden>
+    <label class="btn">＋ Add songs<input type="file" id="in-song" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac" multiple hidden></label>
+    <span class="hint">Pick music files from the Files app. Levels are generated from the beat.</span>
+  </div>
+  <div class="actions" id="act-levels" hidden>
+    <label class="btn">＋ Import levels<input type="file" id="in-level" multiple hidden></label>
+    <span class="hint">.zip packs (from the PC pack script) or an .adofai file together with its song.</span>
+  </div>
+  <div id="list" class="list"></div>
+</section>
+
+<!-- PLAY -->
+<section id="play" class="screen" hidden>
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <button class="icon-btn" id="btn-pause" aria-label="Pause">❚❚</button>
+    <div class="hud-mid">
+      <div class="bar"><i id="bar"></i></div>
+      <div class="hud-title" id="hud-title"></div>
+    </div>
+    <div class="hud-stats"><b id="acc">100.00%</b><span id="combo"></span></div>
+  </div>
+  <div id="overlay" class="overlay" hidden></div>
+</section>
+
+<!-- busy -->
+<div id="busy" class="busy" hidden><div class="spinner"></div><div id="busy-text">Working…</div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
