@@ -549,7 +549,7 @@ export class Game {
     // bloom: blur a downscaled copy of the frame and add it back on top
     let bloom = fx.bloomAt(t);
     if (fx.auto) bloom *= 0.55 + 0.7 * inten;
-    if (bloom > 0.02) this._bloom(bloom, W, H);
+    if (bloom > 0.02) this._bloom(bloom, W, H, bg);
     const flt = fx.filterCss(t);
     if (flt !== this._lastFilter) { this.cv.style.filter = flt; this._lastFilter = flt; }
   }
@@ -565,7 +565,7 @@ export class Game {
     return c;
   }
 
-  _bloom(amount, W, H) {
+  _bloom(amount, W, H, bg) {
     if (!this._bl) this._bl = [document.createElement('canvas'), document.createElement('canvas'), document.createElement('canvas')];
     let src = this.cv, w = W, h = H;
     for (const c of this._bl) {
@@ -574,6 +574,11 @@ export class Game {
       const x = c.getContext('2d');
       x.globalCompositeOperation = 'copy';
       x.drawImage(src, 0, 0, w, h);
+      if (src === this.cv && bg) {
+        // keep only what differs from the background, so the backdrop itself doesn't glow into a haze
+        x.globalCompositeOperation = 'difference';
+        x.fillStyle = css([bg[0], bg[1], bg[2], 1]); x.fillRect(0, 0, w, h);
+      }
       src = c;
     }
     const g = this.g;

@@ -165,6 +165,7 @@ export class Fx {
     this.tiles = chart.tiles;
     const n = this.tiles.length;
     const s = level.settings || {};
+    this.ticks = Math.max(0, Number(s.countdownTicks ?? 4) || 0);
     this.offset = chart.offset;
     this.energy = mode === 'off' ? null : energyEnvelope(buffer);
     let actions = expandRepeats(level.actions || []).filter((a) => VISUAL_EVENTS.has(a.eventType));
@@ -206,7 +207,8 @@ export class Fx {
       if (a.eventType === 'ColorTrack' || a.eventType === 'AnimateTrack') continue;
       timed.push({ t: this._timeOf(a), a, o: order++ });
     }
-    timed.sort((p, q) => p.t - q.t || p.o - q.o);
+    // same moment (within 1 ms): the event placed on the earlier tile goes first, then file order
+    timed.sort((p, q) => Math.round(p.t * 1000) - Math.round(q.t * 1000) || p.a.floor - q.a.floor || p.o - q.o);
     this.events = timed;
 
     // initial camera from settings
@@ -249,7 +251,8 @@ export class Fx {
   beatAt(f) { const t = this.tiles[Math.max(0, Math.min(this.tiles.length - 1, f))]; return 60 / (t.bpm || 100); }
   _timeOf(a) {
     const f = Math.max(0, Math.min(this.tiles.length - 1, Math.round(a.floor)));
-    const start = f === 0 ? this.tiles[0].start : this.tiles[f].start;
+    // the first tile's events count from the start of the countdown (the planet circles tile 0 during it)
+    const start = f === 0 && this.tiles.length > 1 ? this.tiles[1].start - this.ticks * this.beatAt(0) : this.tiles[f].start;
     return start + (Number(a.angleOffset) || 0) / 180 * this.beatAt(f);
   }
   _range(a, f) {
@@ -269,7 +272,7 @@ export class Fx {
     const c = this.cam0;
     this.camMode = c.mode; this.camAnchor = { x: 0, y: 0 }; this.camTile = 0;
     this.cx = new Tw(c.x); this.cy = new Tw(c.y); this.crot = new Tw(c.rot); this.czoom = new Tw(c.zoom);
-    this.blend = null; this.lastCam = null;
+    this.blend = null; this.follow = null;
     this.bg = new CTw(this.bg0);
     this.flashes = []; this.shakes = [];
     this.bloom = new Tw(0); this.filters = new Map(); this.mirrors = false;
@@ -294,19 +297,30 @@ export class Fx {
     switch (a.eventType) {
       case 'MoveCamera': {
         const dur = Math.max(0, Number(a.duration ?? 1)) * beat;
-        if (a.relativeTo && a.relativeTo !== 'Unset') {
-          const from = this.lastCam;
-          if (a.relativeTo === 'Tile') { this.camMode = 'Tile'; this.camTile = f; }
-          else if (a.relativeTo === 'Global') { this.camMode = 'Static'; this.camAnchor = { x: 0, y: 0 }; }
-          else if (a.relativeTo === 'LastPosition' || a.relativeTo === 'LastPositionNoRotation') {
+        const p = Array.isArray(a.position) ? a.position : null;
+        const hasPos = !!p && ((p[0] != null && p[0] !== '') || (p[1] != null && p[1] !== ''));
+        const rel = a.relativeTo && a.relativeTo !== 'Unset' ? a.relativeTo : null;
+        const from = this.follow ? this._pos(t) : null; // where the camera is right now
+        if (rel) {
+          if (rel === 'Tile') { this.camMode = 'Tile'; this.camTile = f; }
+          else if (rel === 'Global') { this.camMode = 'Static'; this.camAnchor = { x: 0, y: 0 }; }
+          else if (rel === 'LastPosition' || rel === 'LastPositionNoRotation') {
+            // relative to where the camera is now: anchor there, offsets restart from 0 (no blend needed)
             this.camMode = 'Static';
-            this.camAnchor = from ? { x: from.x - this.cx.at(t), y: from.y - this.cy.at(t) } : { x: 0, y: 0 };
+            this.camAnchor = from ? { x: from.x, y: from.y } : { x: 0, y: 0 };
+            this.cx = new Tw(0); this.cy = new Tw(0); this.blend = null;
           } else this.camMode = 'Player';
+          if (from && !rel.startsWith('LastPosition')) this.blend = { x: from.x, y: from.y, t0: t, d: dur, e };
+        } else if (this.camMode === 'Tile' && hasPos && f !== this.camTile) {
+          // tile-relative camera: a later event's position is relative to ITS own tile
+          this.camTile = f;
           if (from) this.blend = { x: from.x, y: from.y, t0: t, d: dur, e };
         }
-        const p = Array.isArray(a.position) ? a.position : null;
-        if (p && p[0] != null && p[0] !== '') this.cx.to(t, Number(p[0]) || 0, dur, e);
-        if (p && p[1] != null && p[1] !== '') this.cy.to(t, Number(p[1]) || 0, dur, e);
+        // a blank position axis keeps the old offset, except when the event also picks a new anchor: then it's 0
+        const ax = (v) => (v != null && v !== '' ? Number(v) || 0 : rel ? 0 : null);
+        const px = ax(p?.[0]), py = ax(p?.[1]);
+        if (px != null) this.cx.to(t, px, dur, e);
+        if (py != null) this.cy.to(t, py, dur, e);
         if (a.rotation != null && a.rotation !== '') this.crot.to(t, Number(a.rotation) || 0, dur, e);
         if (a.zoom != null && a.zoom !== '') this.czoom.to(t, Math.max(5, Number(a.zoom) || 100), dur, e);
         break;
@@ -360,7 +374,7 @@ export class Fx {
         break;
       case 'Bloom': {
         const on = a.enabled !== false && a.enabled !== 'Disabled';
-        this.bloom.to(t, on ? Math.min(1.2, Number(a.intensity ?? 100) / 100) * 0.55 : 0, d, e);
+        this.bloom.to(t, on ? Math.min(1.2, Number(a.intensity ?? 100) / 100) * 0.4 : 0, d, e);
         break;
       }
       case 'SetFilter': {
@@ -391,6 +405,16 @@ export class Fx {
 
   // follow = {x, y}: where the player-follow camera wants to be (world). Returns {x, y, rot, zoom}.
   camera(t, follow) {
+    this.follow = follow;
+    const b = this.blend;
+    if (b && (b.d <= 0 || t >= b.t0 + b.d)) this.blend = null;
+    const { x, y } = this._pos(t);
+    let rot = this.crot.at(t);
+    if (this.mode !== 'full') rot = 0;
+    return { x, y, rot, zoom: this.czoom.at(t) };
+  }
+  _pos(t) {
+    const follow = this.follow;
     let ax, ay;
     if (this.camMode === 'Player') { ax = follow.x; ay = follow.y; }
     else if (this.camMode === 'Tile') { const tl = this.tiles[this.camTile]; ax = tl.x; ay = tl.y; }
@@ -399,13 +423,9 @@ export class Fx {
     const b = this.blend;
     if (b) {
       const p = b.d > 0 ? Math.min(1, Math.max(0, (t - b.t0) / b.d)) : 1;
-      if (p >= 1) this.blend = null;
-      else { const q = b.e(p); x = b.x + (x - b.x) * q; y = b.y + (y - b.y) * q; }
+      if (p < 1) { const q = b.e(p); x = b.x + (x - b.x) * q; y = b.y + (y - b.y) * q; }
     }
-    this.lastCam = { x, y };
-    let rot = this.crot.at(t);
-    if (this.mode !== 'full') rot = 0;
-    return { x, y, rot, zoom: this.czoom.at(t) };
+    return { x, y };
   }
 
   shake(t) {
@@ -448,7 +468,8 @@ export class Fx {
         case 'Grayscale': parts.push(`grayscale(${k.toFixed(2)})`); break;
         case 'Sepia': case 'FiftiesTV': parts.push(`sepia(${k.toFixed(2)})`); break;
         case 'Invert': parts.push(`invert(${k.toFixed(2)})`); break;
-        case 'Blur': case 'GaussianBlur': case 'BlurFocus': case 'MotionBlur': parts.push(`blur(${(k * 5).toFixed(1)}px)`); break;
+        // MotionBlur / BlurFocus only smear moving things or the screen edges in ADOFAI: skipped, a full-screen blur looks broken
+        case 'Blur': case 'GaussianBlur': parts.push(`blur(${(k * 3).toFixed(1)}px)`); break;
         case 'Contrast': case 'Sharpen': parts.push(`contrast(${(1 + k * 0.6).toFixed(2)})`); break;
         case 'Neon': case 'Arcade': case 'Funk': case 'Posterize': parts.push(`saturate(${(1 + k * 1.2).toFixed(2)}) contrast(${(1 + k * 0.3).toFixed(2)})`); break;
         case 'NightVision': parts.push(`grayscale(${k.toFixed(2)}) sepia(${k.toFixed(2)}) hue-rotate(${Math.round(k * 60)}deg) saturate(${(1 + k * 2).toFixed(2)})`); break;
