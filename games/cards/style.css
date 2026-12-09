@@ -168,7 +168,7 @@ p { margin: .4em 0 .8em; }
 
 /* ---------------- combat ---------------- */
 .combat .field { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; padding: 6px 4% 0; gap: 16px; position: relative; }
-.combat .field.dropzone { background: radial-gradient(ellipse at center, rgba(255,179,71,.12), transparent 70%); }
+.combat .field.dropzone::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,179,71,.16), transparent 70%); }
 .side { display: flex; align-items: flex-end; }
 .eside { flex-wrap: wrap; justify-content: flex-end; gap: 10px 18px; flex: 1; }
 @media (orientation: portrait) {
@@ -208,8 +208,9 @@ p { margin: .4em 0 .8em; }
 .intent { min-height: 32px; display: flex; gap: 4px; align-items: center; font-size: 22px; }
 .intent .atk { color: #ff8d98; display: inline-flex; align-items: center; gap: 2px; }
 .intent .atk b { font-size: 21px; color: #fff; text-shadow: 0 0 6px #ff5d6c; }
-.cr.enemy.targetable { background: rgba(255,179,71,.08); box-shadow: 0 0 0 2px rgba(255,179,71,.5); }
-.cr.enemy.targetable.hover, .cr.enemy.hover { background: rgba(255,179,71,.2); box-shadow: 0 0 0 3px var(--warm), 0 0 24px rgba(255,179,71,.5); }
+.cr.enemy.targetable .avatar::after { background: radial-gradient(closest-side, transparent 55%, rgba(255,190,90,.85) 72%, rgba(255,179,71,.25) 88%, transparent); height: 30px; bottom: -8px; }
+.cr.enemy.targetable .avatar { filter: drop-shadow(0 0 10px rgba(255,190,90,.55)) drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+.cr.enemy.targetable.hover, .cr.enemy.hover { background: rgba(255,179,71,.14); box-shadow: 0 0 0 3px var(--warm), 0 0 24px rgba(255,179,71,.5); }
 .cr.acting { animation: lunge .35s ease-out; }
 @keyframes lunge { 40% { transform: translateX(-28px) scale(1.06); } }
 .cr.player.acting { animation: none; }
@@ -328,3 +329,80 @@ p { margin: .4em 0 .8em; }
 .intent .inc small { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .intent .inc.safe { background: #66e3a41a; border-color: #66e3a455; }
 .intent .inc.safe b { color: var(--green); }
+
+/* ---------------- stage & atmosphere (static images; nothing loops) ---------------- */
+#app { --scene: url(img/scene1.svg); --ground: #110d17; }
+#app[data-tint="2"] { --scene: url(img/scene2.svg); --ground: #0c1210; }
+#app[data-tint="3"] { --scene: url(img/scene3.svg); --ground: #0d0b1a; }
+.screen.combat { background: var(--ground); }
+.combat .topbar { background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.2)); }
+.combat .field { background: var(--scene) center bottom / cover no-repeat; align-items: flex-end; padding-bottom: 2%; }
+.combat .field::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--ground)); }
+.combat .side { position: relative; z-index: 1; }
+@media (orientation: portrait) {
+  /* Ground plane in perspective: enemies stand further back, the climber up front. */
+  .combat .field { background: var(--scene) center top / auto 80% no-repeat, var(--ground); justify-content: flex-start; align-items: stretch; gap: 0; padding: 8px 16px 3%; }
+  .combat .field::before { top: 58%; height: 22.5%; bottom: auto; }
+  .cr .avatar { font-size: 92px; }
+  .cr.player .avatar { font-size: 104px; }
+  .cr.boss .avatar { font-size: 132px; }
+  .crowded .cr.enemy .avatar { font-size: 68px; }
+}
+/* soft ground shadow under every creature */
+.cr .avatar::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 1.25em; height: .22em; transform: translateX(-50%); z-index: -1;
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); pointer-events: none; }
+/* the climber's lantern lights the ground around them */
+.cr.player .avatar::before { content: ''; position: absolute; left: 50%; bottom: -.3em; width: 3.4em; height: 1.1em; transform: translateX(-50%); z-index: -2;
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(255,170,80,.30), rgba(255,140,60,.10) 60%, transparent); pointer-events: none; }
+.cr .avatar { z-index: 0; }
+.crname { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.cr.boss .avatar::after { width: 1.1em; }
+/* hit: brief flash + squash on the avatar (one-shot) */
+.cr.hit .avatar { animation: hitflash .32s ease-out; }
+@keyframes hitflash {
+  0% { filter: brightness(3) saturate(0) drop-shadow(0 0 14px #fff); transform: scale(1.08, .9); }
+  40% { filter: brightness(1.6) drop-shadow(0 0 10px #ff6a5a); transform: scale(.96, 1.04); }
+  100% { transform: none; } }
+/* particles: spawned only during effects, removed right after */
+.pt { position: fixed; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--c, #ffd59a);
+  box-shadow: 0 0 8px var(--c, #ffd59a); animation: pt var(--t, .6s) cubic-bezier(.2,.7,.4,1) forwards; }
+.pt.streak { width: 3px; height: 12px; border-radius: 2px; }
+@keyframes pt { 0% { opacity: 1; transform: translate(0,0) rotate(var(--a, 0deg)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--a, 0deg)) scale(.3); } }
+
+/* other screens get the act's backdrop, dimmed */
+.panel-screen, .shop-screen, .title-screen, .end-screen { background: linear-gradient(180deg, rgba(13,11,20,.55), rgba(13,11,20,.86) 70%), var(--scene) center bottom / cover no-repeat, var(--bg); }
+.title-screen { background: linear-gradient(180deg, rgba(13,11,20,.25), rgba(13,11,20,.35) 45%, rgba(13,11,20,.85)), var(--scene) center bottom / cover no-repeat, var(--bg); }
+.title-screen.newrun { background: linear-gradient(180deg, rgba(13,11,20,.6), rgba(13,11,20,.88)), var(--scene) center bottom / cover no-repeat, var(--bg); }
+
+/* map: the act scene at the start, fading up into night */
+.map-wrap { background: radial-gradient(600px 300px at 50% 0%, rgba(255,93,108,.12), transparent 70%) local,
+  linear-gradient(180deg, var(--bg), rgba(13,11,20,.3) 45%, rgba(13,11,20,.5)) center bottom / 100% 56.25vw no-repeat local,
+  var(--scene) center bottom / 100% auto no-repeat local; }
+.node { background: radial-gradient(circle at 40% 32%, #3d3150, #1e1829 70%); box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 4px 10px rgba(0,0,0,.6); }
+.node.n-boss { background: radial-gradient(circle at 40% 32%, #5a2530, #221018 70%); box-shadow: 0 0 40px rgba(255,93,108,.35), 0 6px 16px rgba(0,0,0,.7); }
+.node.reach { background: radial-gradient(circle at 40% 32%, #6a4a30, #2e2018 70%); }
+.map-lines line { stroke: #6a5a80; }
+
+/* cards: framed art window, glossy top, foil on rares */
+.card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(165deg, rgba(255,255,255,.13), transparent 28%), radial-gradient(120% 60% at 50% 115%, rgba(0,0,0,.35), transparent 70%); }
+.art { width: 100%; height: calc(var(--cw) * .34); display: grid; place-items: center; line-height: 1; border-radius: calc(var(--cw) * .05);
+  background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--tc) 45%, transparent), transparent 72%), linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.15));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 55%, transparent), inset 0 -8px 14px rgba(0,0,0,.35); filter: none; }
+.ctext { width: 100%; border-radius: calc(var(--cw) * .045); background: rgba(0,0,0,.22); margin-bottom: calc(var(--cw) * .01); }
+.card.r-rare::after, .card.r-uncommon::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,220,140,.16) 42%, transparent 50%, rgba(255,240,200,.10) 60%, transparent 68%); }
+.card.r-uncommon::after { background: linear-gradient(115deg, transparent 36%, rgba(160,210,255,.10) 46%, transparent 56%); }
+.cost { z-index: 3; }
+.card > :not(.cost) { position: relative; z-index: 1; }
+@media (orientation: landscape) and (min-height: 760px) {
+  .cr .avatar { font-size: 100px; }
+  .cr.player .avatar { font-size: 108px; }
+  .cr.boss .avatar { font-size: 148px; }
+  .cr.boss { width: 240px; }
+  .crowded .cr.enemy .avatar { font-size: 70px; }
+  .crowded .cr.boss .avatar { font-size: 110px; }
+}
+.map-screen { background: var(--bg); }

@@ -147,6 +147,8 @@ function playEvents(evs, oldRects) {
         floatText(r, '-' + ev.n, ev.kind === 'burn' ? 'burn' : 'dmg', idx);
         const el = document.querySelector(`.cr[data-uid="${ev.uid}"]`);
         shakeEl(el, ev.n >= 12);
+        if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+        burst(r, ev.kind === 'burn' ? 'burn' : ev.uid === 'p' ? 'hurt' : run.char === 'storm' ? 'storm' : 'hit', Math.min(16, 6 + ev.n / 2));
         if (ev.uid === 'p' && ev.n >= 8) shakeEl($app, ev.n >= 18);
         if (ev.uid === 'p') { $fx.classList.remove('hurt'); void $fx.offsetWidth; $fx.classList.add('hurt'); }
       }
@@ -158,6 +160,7 @@ function playEvents(evs, oldRects) {
     else if (ev.k === 'die' && r) {
       const d = document.createElement('div');
       d.className = 'poof'; d.textContent = '💨';
+      burst(r, 'die', 14);
       d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + r.height * 0.4 + 'px';
       $fx.appendChild(d); setTimeout(() => d.remove(), 800);
     } else if (ev.k === 'acted') {
@@ -168,6 +171,32 @@ function playEvents(evs, oldRects) {
     else if (ev.k === 'toast') toast(ev.text);
     else if (ev.k === 'addcard') toast(`${CARDS[ev.id].name} ×${ev.n} added to your ${ev.pile === 'draw' ? 'draw pile' : ev.pile === 'hand' ? 'hand' : 'discard pile'}`);
     k++;
+  }
+}
+// Short particle burst; a few DOM nodes with a CSS animation, removed after ~0.8s.
+const BURST = {
+  hit: ['#fff2d0', '#ffc46b', '#ff9a3c'], hurt: ['#ff7a7a', '#ff3b4f', '#ffd0d0'],
+  burn: ['#ffd36e', '#ff8a2a', '#ff5a1f'], storm: ['#e8f6ff', '#8fd0ff', '#b49bff'], die: ['#d8cfe6', '#9a8db0', '#ffd59a'],
+};
+function burst(r, kind, n = 10) {
+  if (!r) return;
+  const cols = BURST[kind] || BURST.hit;
+  const cx = r.left + r.width / 2, cy = r.top + r.height * 0.42;
+  const t = delay(kind === 'burn' ? 800 : 560);
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    const ang = kind === 'burn' ? -Math.PI / 2 + (Math.random() - 0.5) * 1.6 : Math.random() * Math.PI * 2;
+    const dist = (kind === 'burn' ? 50 : 40) + Math.random() * 60;
+    d.className = 'pt' + (kind === 'storm' || kind === 'hit' ? ' streak' : '');
+    d.style.left = cx + (Math.random() - 0.5) * 30 + 'px';
+    d.style.top = cy + (Math.random() - 0.5) * 30 + 'px';
+    d.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+    d.style.setProperty('--dy', Math.sin(ang) * dist + (kind === 'burn' ? -30 : 0) + 'px');
+    d.style.setProperty('--a', (ang * 180 / Math.PI + 90).toFixed(0) + 'deg');
+    d.style.setProperty('--c', cols[i % cols.length]);
+    d.style.setProperty('--t', t + 'ms');
+    $fx.appendChild(d);
+    setTimeout(() => d.remove(), t + 60);
   }
 }
 function banner(text) {
