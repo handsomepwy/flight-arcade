@@ -4,6 +4,19 @@
 
 export const EVENTS = [
   {
+    id: 'blessing', title: 'The Lamp Keeper', art: '🧓', acts: [],
+    text: 'At the foot of the Gloam, an old keeper trims the last lit lamp. "Few climb anymore. Take something for the road."',
+    choices: (a) => [
+      { label: 'Warm broth', desc: 'Gain 8 Max HP.', go: (a) => { a.maxHp(8); return { text: 'You feel sturdier.' }; } },
+      { label: 'Lighten your pack', desc: 'Remove a card from your deck.', disabled: !a.canRemove(),
+        go: () => ({ pick: { mode: 'remove' }, text: 'You leave it by the lamp.' }) },
+      { label: 'A lucky trinket', desc: 'Gain a random common relic.', go: (a) => { const r = a.relic('common'); return { text: `The keeper hands you: ${r}.` }; } },
+      { label: 'Coin purse', desc: 'Gain 100 gold.', go: (a) => { a.gold(100); return { text: '"Spend it well."' }; } },
+      { label: 'Forbidden lore', desc: 'Lose 10% Max HP. Choose 1 of 3 rare cards.',
+        go: (a) => { a.maxHp(-Math.ceil(a.run.p.maxHp * 0.1)); return { cards: a.randomCards('rare', 3), text: 'The keeper hesitates, then opens an old book.' }; } },
+    ],
+  },
+  {
     id: 'well', title: 'Wishing Well', art: '⛲', acts: [1, 2, 3],
     text: 'An old stone well hums softly. Coins glitter far below, and something else glints among them.',
     choices: (a) => [

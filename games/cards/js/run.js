@@ -44,6 +44,8 @@ export function newRun(char, asc = 0, seed = R.newSeed()) {
   if (asc >= 5) addCard(run, 'dread');
   gainRelic(run, ch.relic);
   startAct(run, 1);
+  run.screen = 'event';
+  run.sd = { id: 'blessing', phase: 'choose', outcome: null };
   return run;
 }
 
@@ -401,7 +403,7 @@ export function eventApi(run) {
     hurt: (n) => { run.p.hp = Math.max(1, run.p.hp - n); },
     maxHp: (n) => { run.p.maxHp = Math.max(1, run.p.maxHp + n); run.p.hp = Math.min(run.p.maxHp, Math.max(1, run.p.hp + Math.max(0, n))); },
     addCard: (id, up = 0) => addCard(run, id, up),
-    relic: () => { const id = randomRelic(run, null, rng); if (!id) { run.gold += 50; return '50 gold'; } gainRelic(run, id); return RELICS[id].name; },
+    relic: (tier = null) => { const id = randomRelic(run, tier, rng); if (!id) { run.gold += 50; return '50 gold'; } gainRelic(run, id); return RELICS[id].name; },
     potion: () => addPotion(run, randomPotion(run, rng)),
     canUpgrade: () => run.deck.some(canUpgradeCard),
     canRemove: () => run.deck.some(canRemoveCard),

@@ -133,7 +133,7 @@ card('insulate', { char: 'storm', name: 'Insulate', type: 'skl', rarity: 'starte
   text: 'Gain {b} Block.', play: (e, v) => e.block(v.b) });
 card('gather', { char: 'storm', name: 'Gather Static', type: 'skl', rarity: 'starter', cost: 1, art: '🌀', b: [3, 5], m: [2, 3],
   text: 'Gain {b} Block. Gain {m} Charge.', play: (e, v) => { e.block(v.b); e.charge(v.m); } });
-card('arcBolt', { char: 'storm', name: 'Arc Bolt', type: 'atk', rarity: 'starter', cost: 1, target: 'enemy', art: '🌩️', d: 4, m: [2, 3],
+card('arcBolt', { char: 'storm', name: 'Arc Bolt', type: 'atk', rarity: 'starter', cost: 1, target: 'enemy', art: '🌩️', d: [5, 7], m: [3, 4],
   text: 'Discharge: deal {d} damage, plus {m} for each Charge spent.',
   play: (e, v, t) => { const n = e.discharge(); e.hit(t, v.d + v.m * n); } });
 
@@ -233,9 +233,9 @@ export const CHARS = {
     relic: 'pilotFlame',
   },
   storm: {
-    id: 'storm', name: 'The Stormcaller', emoji: '🌩️', hp: 72, accent: '#7cc4ff',
+    id: 'storm', name: 'The Stormcaller', emoji: '🌩️', hp: 76, accent: '#7cc4ff',
     blurb: 'Builds Charge, then Discharges it all at once. Big turns, careful setup.',
-    deck: ['zap', 'zap', 'zap', 'zap', 'insulate', 'insulate', 'insulate', 'insulate', 'gather', 'arcBolt'],
+    deck: ['zap', 'zap', 'zap', 'zap', 'insulate', 'insulate', 'insulate', 'insulate', 'gather', 'gather', 'arcBolt'],
     relic: 'stormJar',
   },
 };

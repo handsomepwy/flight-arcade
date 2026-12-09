@@ -5,8 +5,8 @@ const relic = (id, def) => { R[id] = { id, ...def }; };
 
 relic('pilotFlame', { name: 'Pilot Flame', emoji: '🕯️', tier: 'starter', text: 'At the end of each combat, heal 6 HP.',
   combatEnd: (run, heal) => heal(6) });
-relic('stormJar', { name: 'Storm Jar', emoji: '🫙', tier: 'starter', text: 'Start each combat with 3 Charge. At the end of combat, heal 4 HP.',
-  combatStart: (e) => e.charge(3), combatEnd: (run, heal) => heal(4) });
+relic('stormJar', { name: 'Storm Jar', emoji: '🫙', tier: 'starter', text: 'Start each combat with 4 Charge. At the end of combat, heal 5 HP.',
+  combatStart: (e) => e.charge(4), combatEnd: (run, heal) => heal(5) });
 
 relic('flint', { name: 'Flint', emoji: '🪨', tier: 'common', text: 'Start each combat with 1 Strength.',
   combatStart: (e) => e.selfSt('str', 1) });

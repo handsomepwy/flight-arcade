@@ -138,91 +138,91 @@ enemy('shroomKing', { name: 'The Rot King', emoji: '🍄', badge: '👑', hp: [1
 });
 
 /* ================= ACT 2: The Sunken Road ================= */
-enemy('brigand', { name: 'Road Brigand', emoji: '🗡️', hp: [40, 44],
+enemy('brigand', { name: 'Road Brigand', emoji: '🗡️', hp: [36, 40],
   moves: {
-    stab: { name: 'Stab', dmg: 12 },
+    stab: { name: 'Stab', dmg: 11 },
     feint: { name: 'Feint', dmg: 7, i: 'debuff', do: (e) => e.apply(e.p, 'weak', 2) },
     guard: { name: 'Sidestep', block: 9, dmg: 5 },
   },
   ai: (e, me) => pickW(e, me, [['stab', 45], ['feint', 30], ['guard', 25]], 1),
 });
-enemy('boar', { name: 'Thornback Boar', emoji: '🐗', hp: [46, 50],
-  init: (e, me) => e.apply(me, 'thorns', 3),
+enemy('boar', { name: 'Thornback Boar', emoji: '🐗', hp: [40, 44],
+  init: (e, me) => e.apply(me, 'thorns', 2),
   moves: {
-    charge: { name: 'Charge', dmg: 15 },
+    charge: { name: 'Charge', dmg: 13 },
     root: { name: 'Root Around', block: 10, i: 'buff', do: (e, me) => e.apply(me, 'str', 2) },
   },
   ai: (e, me) => pickW(e, me, [['charge', 60], ['root', 40]], 1),
 });
-enemy('hag', { name: 'Bog Witch', emoji: '🧙', hp: [38, 42],
+enemy('hag', { name: 'Bog Witch', emoji: '🧙', hp: [34, 38],
   moves: {
     hex: { name: 'Hex', i: 'debuff', do: (e) => { e.addCardToPlayer('soot', 'discard', 2); e.apply(e.p, 'weak', 1); } },
-    bolt: { name: 'Curse Bolt', dmg: 11 },
+    bolt: { name: 'Curse Bolt', dmg: 10 },
     brew: { name: 'Brew', i: 'buff', do: (e) => { for (const x of e.alive()) e.apply(x, 'str', 2); } },
   },
   ai: (e, me) => me.turn === 0 ? 'hex' : pickW(e, me, [['bolt', 55], ['hex', 25], ['brew', 20]], 1),
 });
-enemy('leech', { name: 'Mire Leech', emoji: '🪱', hp: [32, 36],
+enemy('leech', { name: 'Mire Leech', emoji: '🪱', hp: [28, 32],
   moves: {
-    drain: { name: 'Drain', dmg: 8, i: 'buff', do: (e, me) => e.healEnemy(me, 6) },
+    drain: { name: 'Drain', dmg: 7, i: 'buff', do: (e, me) => e.healEnemy(me, 5) },
     latch: { name: 'Latch', dmg: 4, i: 'debuff', do: (e) => e.apply(e.p, 'vuln', 2) },
   },
   ai: (e, me) => pickW(e, me, [['drain', 60], ['latch', 40]], 1),
 });
-enemy('rattler', { name: 'Bone Rattler', emoji: '💀', hp: [28, 32],
+enemy('rattler', { name: 'Bone Rattler', emoji: '💀', hp: [24, 28],
   moves: {
-    rattle: { name: 'Rattle', i: 'buff', do: (e) => { for (const x of e.alive()) e.apply(x, 'str', 2); } },
-    strike: { name: 'Bone Strike', dmg: 10 },
+    rattle: { name: 'Rattle', block: 6, i: 'buff', do: (e) => { for (const x of e.alive()) e.apply(x, 'str', 1); } },
+    strike: { name: 'Bone Strike', dmg: 9 },
   },
   ai: (e, me) => pickW(e, me, [['strike', 65], ['rattle', 35]], 1),
 });
-enemy('asp', { name: 'Ember Asp', emoji: '🐍', hp: [27, 31],
+enemy('asp', { name: 'Ember Asp', emoji: '🐍', hp: [24, 28],
   moves: {
     spit: { name: 'Fire Spit', dmg: 5, i: 'debuff', do: (e) => e.apply(e.p, 'burn', 3) },
     coil: { name: 'Coil', block: 8, i: 'buff', do: (e, me) => e.apply(me, 'str', 1) },
-    fang: { name: 'Fang', dmg: 10 },
+    fang: { name: 'Fang', dmg: 9 },
   },
   ai: (e, me) => pickW(e, me, [['spit', 40], ['fang', 40], ['coil', 20]], 1),
 });
-enemy('bat', { name: 'Dusk Bat', emoji: '🦇', hp: [18, 22],
+enemy('bat', { name: 'Dusk Bat', emoji: '🦇', hp: [16, 19],
   moves: {
     swoop: { name: 'Swoop', dmg: 4, hits: 2 },
     screech: { name: 'Screech', i: 'debuff', do: (e) => e.apply(e.p, 'frail', 1) },
   },
   ai: (e, me) => pickW(e, me, [['swoop', 75], ['screech', 25]], 1),
 });
-enemy('crab', { name: 'Iron Crab', emoji: '🦀', hp: [40, 44],
-  init: (e, me) => e.apply(me, 'plated', 5),
+enemy('crab', { name: 'Iron Crab', emoji: '🦀', hp: [36, 40],
+  init: (e, me) => e.apply(me, 'plated', 4),
   moves: {
-    pinch: { name: 'Pinch', dmg: 7, hits: 2 },
+    pinch: { name: 'Pinch', dmg: 6, hits: 2 },
     shell: { name: 'Shell Up', block: 14 },
   },
   ai: (e, me) => pickW(e, me, [['pinch', 60], ['shell', 40]], 1),
 });
 
 // Elites
-enemy('wyvern', { name: 'Dusk Wyvern', emoji: '🐉', hp: [112, 118], elite: true,
+enemy('wyvern', { name: 'Dusk Wyvern', emoji: '🐉', hp: [100, 106], elite: true,
   moves: {
     breath: { name: 'Fire Breath', dmg: 8, i: 'debuff', do: (e) => e.apply(e.p, 'burn', 5) },
-    claw: { name: 'Rake', dmg: 7, hits: 3 },
+    claw: { name: 'Rake', dmg: 6, hits: 3 },
     roar: { name: 'Roar', block: 15, i: 'buff', do: (e, me) => e.apply(me, 'str', 3) },
   },
   ai: (e, me) => cycle(me, ['breath', 'claw', 'roar', 'claw']),
 });
-enemy('automaton', { name: 'Brass Automaton', emoji: '🤖', hp: [125, 130], elite: true,
+enemy('automaton', { name: 'Brass Automaton', emoji: '🤖', hp: [110, 116], elite: true,
   init: (e, me) => e.apply(me, 'plated', 4),
   moves: {
     gear: { name: 'Gear Grind', dmg: 9 },
     charge: { name: 'Building Pressure', block: 12, i: 'unknown' },
-    blast: { name: 'Steam Blast', dmg: 32 },
+    blast: { name: 'Steam Blast', dmg: 28 },
   },
   ai: (e, me) => cycle(me, ['gear', 'charge', 'blast']),
 });
-enemy('matriarch', { name: 'Witch Matriarch', emoji: '🧙‍♀️', hp: [86, 92], elite: true,
+enemy('matriarch', { name: 'Witch Matriarch', emoji: '🧙‍♀️', hp: [80, 86], elite: true,
   moves: {
     summon: { name: 'Call Bats', i: 'summon', do: (e) => { e.summon('bat'); e.summon('bat'); } },
     curse: { name: 'Withering Curse', i: 'debuff', do: (e) => { e.apply(e.p, 'weak', 2); e.apply(e.p, 'vuln', 2); e.addCardToPlayer('soot', 'draw', 1); } },
-    bolt: { name: 'Hex Bolt', dmg: 16 },
+    bolt: { name: 'Hex Bolt', dmg: 14 },
   },
   ai: (e, me) => {
     if (me.turn === 0) return 'summon';
@@ -231,29 +231,37 @@ enemy('matriarch', { name: 'Witch Matriarch', emoji: '🧙‍♀️', hp: [86, 9
   },
 });
 
+enemy('courtier', { name: 'Hollow Courtier', emoji: '🎭', hp: [16, 19],
+  moves: {
+    flourish: { name: 'Flourish', dmg: 6 },
+    bow: { name: 'Bow', block: 6, i: 'buff', do: (e, me) => e.apply(me, 'str', 1) },
+  },
+  ai: (e, me) => pickW(e, me, [['flourish', 65], ['bow', 35]], 1),
+});
+
 // Bosses
-enemy('hollowCrown', { name: 'The Hollow Crown', emoji: '👑', hp: [220, 220], boss: true,
+enemy('hollowCrown', { name: 'The Hollow Crown', emoji: '👑', hp: [200, 200], boss: true,
   moves: {
     decree: { name: 'Decree', i: 'debuff', do: (e) => { e.apply(e.p, 'vuln', 2); e.apply(e.p, 'weak', 2); } },
-    scepter: { name: 'Scepter Strikes', dmg: 9, hits: 2 },
-    court: { name: 'Summon Court', i: 'summon', do: (e) => { e.summon('rattler'); e.summon('rattler'); } },
-    regalia: { name: 'Regalia', block: 25, i: 'buff', do: (e, me) => e.apply(me, 'str', 3) },
-    execute: { name: 'Execution', dmg: 30 },
+    scepter: { name: 'Scepter Strikes', dmg: 8, hits: 2 },
+    court: { name: 'Summon Court', i: 'summon', do: (e) => { e.summon('courtier'); e.summon('courtier'); } },
+    regalia: { name: 'Regalia', block: 20, i: 'buff', do: (e, me) => e.apply(me, 'str', 2) },
+    execute: { name: 'Execution', dmg: 26 },
   },
   ai: (e, me) => {
     if (me.turn === 0) return 'court';
     const s = cycle(me, ['decree', 'scepter', 'execute', 'regalia', 'scepter', 'X'], -1);
     if (s !== 'X') return s;
-    return e.alive().length < 3 ? 'court' : 'execute';
+    return e.alive().length < 2 ? 'court' : 'execute';
   },
 });
-enemy('leviathan', { name: 'Bog Leviathan', emoji: '🐊', hp: [240, 240], boss: true,
-  init: (e, me) => e.apply(me, 'thorns', 3),
+enemy('leviathan', { name: 'Bog Leviathan', emoji: '🐊', hp: [215, 215], boss: true,
+  init: (e, me) => e.apply(me, 'thorns', 2),
   moves: {
-    thrash: { name: 'Thrash', dmg: 6, hits: 3 },
+    thrash: { name: 'Thrash', dmg: 5, hits: 3 },
     submerge: { name: 'Submerge', block: 30, i: 'buff', do: (e, me) => e.apply(me, 'str', 2) },
     mire: { name: 'Drag Down', dmg: 10, i: 'debuff', do: (e) => { e.addCardToPlayer('mire', 'draw', 2); e.apply(e.p, 'frail', 2); } },
-    jaws: { name: 'Jaws', dmg: 26 },
+    jaws: { name: 'Jaws', dmg: 22 },
   },
   ai: (e, me) => cycle(me, ['mire', 'thrash', 'jaws', 'submerge', 'thrash']),
 });

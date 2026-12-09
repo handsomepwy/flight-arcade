@@ -82,16 +82,16 @@ function layoutHand() {
   const slots = [...hand.querySelectorAll('.slot')];
   const n = slots.length;
   if (!n) return;
-  const W = hand.clientWidth;
+  const W = hand.clientWidth - 40; // room for the outer cards' tilt
   const cw = slots[0].offsetWidth;
   const gap = 8;
-  const step = n > 1 ? Math.min(cw + gap, (W - cw - 8) / (n - 1)) : 0;
+  const step = n > 1 ? Math.min(cw + gap, (W - cw) / (n - 1)) : 0;
   const total = cw + step * (n - 1);
-  const start = (W - total) / 2;
+  const start = (W - total) / 2 + 20;
   const prevUids = layoutHand.prev || new Set();
   slots.forEach((s, i) => {
     const off = i - (n - 1) / 2;
-    const rot = n > 1 ? off * Math.min(3, 18 / n) : 0;
+    const rot = n > 1 ? off * Math.min(2.5, 10 / n) : 0;
     const y = Math.abs(off) * Math.abs(off) * (n > 6 ? 1.6 : 2.4);
     const selected = ui.sel === i;
     s.style.left = start + i * step + 'px';
@@ -418,6 +418,7 @@ function pickOverlay() {
 
 // Tap detection on pointer events (with click as a de-duplicated fallback), so
 // buttons never depend on the browser synthesizing a click after a drag.
+let suppressClickUntil = 0;
 function bindTap(root, sel, fn) {
   let start = null;
   let lastFire = 0;
@@ -434,7 +435,7 @@ function bindTap(root, sel, fn) {
   });
   root.addEventListener('pointercancel', () => { start = null; });
   root.addEventListener('click', (ev) => {
-    if (performance.now() - lastFire < 700) return;
+    if (performance.now() - lastFire < 700 || performance.now() < suppressClickUntil) return;
     const el = ev.target.closest(sel);
     if (el && !el.disabled) fn(el, ev);
   });
@@ -687,7 +688,7 @@ function endDrag(ev, cancelled) {
   clearTimeout(drag.timer);
   const d = drag;
   drag = null;
-  if (d.lp) return;
+  if (d.lp) { suppressClickUntil = performance.now() + 700; return; }
   if (cancelled) { render(); return; }
   if (d.dragging) {
     const card = run.combat.hand[d.i];
@@ -729,6 +730,9 @@ $app.addEventListener('pointercancel', (ev) => { const e = lite(ev); setTimeout(
 $app.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 /* ---------------- boot ---------------- */
+// iOS only unlocks audio inside a real gesture handler; tap handlers above run deferred.
+for (const t of ['pointerdown', 'touchend', 'click']) document.addEventListener(t, () => Audio.unlock(), { capture: true, passive: true });
+
 function resumeIfNeeded() {
   if (!run || run.screen !== 'combat' || !run.combat) return;
   const ph = run.combat.phase;
