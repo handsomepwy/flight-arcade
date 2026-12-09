@@ -4,6 +4,8 @@ import { moverAngle } from './chart.js';
 import { Fx, css, mixC, shade, parseColor } from './fx.js';
 
 const W_PERFECT = 0.045, W_NEAR = 0.085, W_FAR = 0.13;
+const W_MIN = 0.065;     // a window side never shrinks below this in dense streams; overlap is resolved in order
+const MISS_GRACE = 0.05; // auto-miss waits a bit so a tap stamped in time but delivered late still counts
 const COLORS = {
   a: '#ffb547', b: '#59d9ff',
   path: '#2b3557', pathAhead: '#46548a', pathEdge: '#5f72b8', done: '#1c2338',
@@ -58,7 +60,7 @@ export class Game {
     this.win = this.hits.map((h, j) => {
       const prev = j > 0 ? h.time - this.hits[j - 1].time : 9;
       const next = j < this.hits.length - 1 ? this.hits[j + 1].time - h.time : 9;
-      return { early: Math.min(W_FAR, prev / 2), late: Math.min(W_FAR, next / 2) };
+      return { early: Math.min(W_FAR, Math.max(W_MIN, prev / 2)), late: Math.min(W_FAR, Math.max(W_MIN, next / 2)) };
     });
   }
 
@@ -141,15 +143,21 @@ export class Game {
   }
 
   _judgeTap(m) {
-    if (this.pending >= this.hits.length) return;
-    const h = this.hits[this.pending], w = this.win[this.pending];
-    if (h.auto) return;
-    const d = m - h.time;
+    let h, w, d;
+    for (;;) {
+      if (this.pending >= this.hits.length) return;
+      h = this.hits[this.pending]; w = this.win[this.pending];
+      if (h.auto) return;
+      d = m - h.time;
+      if (d <= w.late) break;
+      // the tap is past this hit's window: that hit was missed, judge the tap against the next one
+      if (this.failMode) { this._fail(); return; }
+      this._register('miss', h, true);
+    }
     if (d < -w.early) {
       if (d > -Math.max(2 * w.early, 0.2) && w.early >= W_NEAR) this._register('tooearly', h, false);
       return;
     }
-    if (d > w.late) return; // already late: auto-miss will handle
     const a = Math.abs(d);
     const kind = a <= W_PERFECT ? 'perfect' : a <= W_NEAR ? (d < 0 ? 'early' : 'late') : (d < 0 ? 'fearly' : 'flate');
     this._register(kind, h, true, d);
@@ -208,7 +216,7 @@ export class Game {
     // autoplay
     while (this.pending < this.hits.length && (this.autoplay || this.hits[this.pending].auto || this.pending < this.autoUntil) && m >= this.hits[this.pending].time) this._register('perfect', this.hits[this.pending], true);
     // auto miss
-    while (this.pending < this.hits.length && m > this.hits[this.pending].time + this.win[this.pending].late) {
+    while (this.pending < this.hits.length && m > this.hits[this.pending].time + this.win[this.pending].late + MISS_GRACE) {
       if (this.failMode) { this._fail(); return; }
       this._register('miss', this.hits[this.pending], true);
     }
