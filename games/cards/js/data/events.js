@@ -171,4 +171,53 @@ export const EVENTS = [
       { label: 'Run', desc: 'Lose 12 HP.', go: (a) => { a.hurt(12); return { text: 'You escape, bleeding.' }; } },
     ],
   },
+  {
+    id: 'mirror', title: 'Mirror Lake', art: '🪞', acts: [2, 3],
+    text: 'The lake is so still that your reflection keeps moving after you stop. It holds out a hand.',
+    choices: (a) => [
+      { label: 'Take its hand', desc: 'Duplicate a card in your deck.', go: () => ({ pick: { mode: 'duplicate' }, text: 'Your reflection hands you a perfect copy.' }) },
+      { label: 'Break the surface', desc: 'Gain 2 random potions.', go: (a) => { a.potion(); a.potion(); return { text: 'Bottles bob up from the ripples.' }; } },
+      { label: 'Leave', desc: 'Nothing happens.', go: () => ({ text: 'Your reflection waves goodbye. A little late.' }) },
+    ],
+  },
+  {
+    id: 'beggar', title: 'Hooded Pilgrim', art: '🙏', acts: [1, 2, 3],
+    text: 'A pilgrim sits by the path with an empty bowl. "Spare a coin, and I’ll carry one of your burdens."',
+    choices: (a) => [
+      { label: 'Give 50 gold', desc: 'Remove a card from your deck.', disabled: a.run.gold < 50 || !a.canRemove(),
+        go: () => ({ pick: { mode: 'remove', cost: { gold: 50 } }, text: 'The pilgrim tucks the card into a sleeve and walks away.' }) },
+      { label: 'Share a meal', desc: 'Heal 10 HP. The pilgrim gives you a random potion.', go: (a) => { a.heal(10); a.potion(); return { text: '"Thank you, climber."' }; } },
+      { label: 'Ignore them', desc: 'Nothing happens.', go: () => ({ text: 'You walk past.' }) },
+    ],
+  },
+  {
+    id: 'altar', title: 'Altar of Stars', art: '✨', acts: [3],
+    text: 'Near the peak, a black altar drinks the starlight. It hungers for something living.',
+    choices: (a) => [
+      { label: 'Offer your vigor', desc: 'Lose 8 Max HP. Gain a rare relic.',
+        go: (a) => { a.maxHp(-8); const r = a.relic('rare'); return { text: `The altar gives back: ${r}.` }; } },
+      { label: 'Pray for strength', desc: 'Heal to full. Gain a Doubt curse.',
+        go: (a) => { a.heal(999); a.addCard('doubt'); return { text: 'You feel whole, and uneasy.' }; } },
+      { label: 'Leave', desc: 'Nothing happens.', go: () => ({ text: 'The stars wheel on.' }) },
+    ],
+  },
+  {
+    id: 'cache', title: 'Smuggler’s Cache', art: '📦', acts: [2, 3],
+    text: 'Under a loose flagstone: coins, vials, and fresh footprints leading away. The owners can’t be far.',
+    choices: (a) => [
+      { label: 'Take everything', desc: 'Gain 80 gold and a random potion. Then fight the smugglers.',
+        go: (a) => { a.gold(80); a.potion(); return { fight: null, text: '"Thief!"' }; } },
+      { label: 'Take a little', desc: 'Gain 35 gold.', go: (a) => { a.gold(35); return { text: 'Nobody will miss it.' }; } },
+    ],
+  },
+  {
+    id: 'post', title: 'Lantern Post', art: '🏮', acts: [1, 2, 3],
+    text: 'An old lantern post, its flame long dead. There is still oil in the reservoir.',
+    choices: (a) => [
+      { label: 'Light it', desc: 'Heal 12 HP. Upgrade a random card.',
+        go: (a) => { a.heal(12); const n = a.upgradeRandom(1); return { text: `The light steadies you.${n ? ' Upgraded: ' + n + '.' : ''}` }; } },
+      { label: 'Drain the oil', desc: 'Gain an Ember Brew potion and 25 gold.',
+        go: (a) => { a.gold(25); a.potionId('ember'); return { text: 'It will burn well.' }; } },
+    ],
+  },
 ];

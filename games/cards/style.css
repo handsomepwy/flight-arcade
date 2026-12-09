@@ -152,18 +152,18 @@ p { margin: .4em 0 .8em; }
 .cname.long { font-size: calc(var(--cw) * .088); }
 .art { font-size: calc(var(--cw) * .27); line-height: 1.2; margin-top: calc(var(--cw) * .01); }
 .ctype { font-size: calc(var(--cw) * .068); color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: calc(var(--cw) * .02); }
-.ctext { font-size: calc(var(--cw) * .09); line-height: 1.22; flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 1px; }
+.ctext { font-size: calc(var(--cw) * .096); line-height: 1.22; flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 1px; }
 .ctext b { color: #fff; font-weight: 800; }
 .ctext b.buffed, .ctext b.upval { color: var(--green); }
 .ctext b.nerfed { color: var(--red); }
 .kw { color: var(--warm); font-weight: 600; }
 .card.big { --cw: min(176px, 27vw); }
 .card.huge { --cw: min(250px, 40vw, 34vh); }
-.cardgrid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; --cw: 122px; }
+.cardgrid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; --cw: 138px; }
 .cardgrid > div { border-radius: 12px; }
 .cardgrid > .picked .card { box-shadow: 0 0 0 4px var(--warm), 0 6px 18px #000a; transform: translateY(-4px); }
 .cardpair { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
-.cardpair.small { --cw: 118px; }
+.cardpair.small { --cw: 132px; }
 .cardpair .arrow { font-size: 32px; color: var(--warm); }
 
 /* ---------------- combat ---------------- */

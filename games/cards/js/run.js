@@ -353,6 +353,7 @@ export function buy(run, kind, i) {
 /* ---------------- Deck pick (upgrade / remove / transform) ---------------- */
 export function pickableCards(run, mode) {
   if (mode === 'upgrade') return run.deck.filter(canUpgradeCard);
+  if (mode === 'duplicate') return run.deck.filter((c) => ['atk', 'skl', 'pow'].includes(CARDS[c.id].type));
   return run.deck.filter(canRemoveCard);
 }
 
@@ -366,6 +367,7 @@ export function applyPick(run, uid) {
   if (cost.hp) run.p.hp = Math.max(1, run.p.hp - cost.hp);
   if (pk.mode === 'upgrade') card.up = 1;
   else if (pk.mode === 'remove') run.deck.splice(idx, 1);
+  else if (pk.mode === 'duplicate') addCard(run, card.id, card.up);
   else if (pk.mode === 'transform') {
     run.deck.splice(idx, 1);
     const rar = R.weighted(run.rng.event, [['common', 50], ['uncommon', 40], ['rare', 10]]);
@@ -405,6 +407,7 @@ export function eventApi(run) {
     addCard: (id, up = 0) => addCard(run, id, up),
     relic: (tier = null) => { const id = randomRelic(run, tier, rng); if (!id) { run.gold += 50; return '50 gold'; } gainRelic(run, id); return RELICS[id].name; },
     potion: () => addPotion(run, randomPotion(run, rng)),
+    potionId: (id) => addPotion(run, id),
     canUpgrade: () => run.deck.some(canUpgradeCard),
     canRemove: () => run.deck.some(canRemoveCard),
     upgradeRandom: (n) => {

@@ -411,7 +411,7 @@ function statusList(cr) {
 function pickOverlay() {
   const pk = run.pick;
   const cards = Run.pickableCards(run, pk.mode);
-  const title = { upgrade: 'Choose a card to upgrade', remove: 'Choose a card to remove', transform: 'Choose a card to transform' }[pk.mode];
+  const title = { upgrade: 'Choose a card to upgrade', remove: 'Choose a card to remove', transform: 'Choose a card to transform', duplicate: 'Choose a card to duplicate' }[pk.mode];
   const sel = cards.find((c) => c.uid === ui.pickSel);
   let preview = '';
   if (sel) {
