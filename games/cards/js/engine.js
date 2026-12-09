@@ -462,13 +462,16 @@ export class Engine {
 
   endRound() {
     const c = this.c, p = this.p;
+    const acted = [];
     for (const me of this.alive()) {
+      // Enemies summoned this round keep the intent they were summoned with.
+      if (me.fresh) { me.fresh = false; continue; }
       if (me.st.rising) this.apply(me, 'str', me.st.rising);
       if (me.st.plated) this.enemyBlock(me, me.st.plated);
       me.turn++;
-      me.fresh = false;
+      acted.push(me);
     }
-    for (const me of this.alive()) this.rollIntent(me);
+    for (const me of acted) this.rollIntent(me);
     for (const cr of [p, ...this.alive()]) {
       for (const k of DURATION) {
         if (!cr.st[k]) continue;

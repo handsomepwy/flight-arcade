@@ -158,6 +158,18 @@ export function intentText(eng, me) {
   return `<b>${esc(it.name)}</b>: intends to ${parts.join(', ')}.`;
 }
 
+function incomingHTML(eng, p) {
+  if (!eng.c || eng.c.phase !== 'player') return '';
+  let n = 0;
+  for (const me of eng.alive()) {
+    const it = eng.intentOf(me);
+    if (it && it.dmg !== undefined) n += it.dmg * it.hits;
+  }
+  if (!n) return '';
+  const net = Math.max(0, n - p.block);
+  return `<span class="inc ${net ? '' : 'safe'}" title="Incoming damage">${net ? `⚠️ <b>${net}</b>` : '✅ <b>0</b>'}<small>${net ? 'incoming' : 'all blocked'}</small></span>`;
+}
+
 function creatureHTML(eng, cr, isPlayer, run, ui) {
   const def = isPlayer ? CHARS[run.char] : ENEMIES[cr.id];
   const pct = Math.max(0, Math.min(100, (cr.hp / cr.maxHp) * 100));
@@ -167,7 +179,7 @@ function creatureHTML(eng, cr, isPlayer, run, ui) {
   if (!isPlayer && ui.targeting) cls.push('targetable');
   if (cr.block) cls.push('blocking');
   return `<div class="${cls.join(' ')}" data-uid="${cr.uid}" ${isPlayer ? 'data-act="selfinfo"' : 'data-act="enemy"'}>
-    ${isPlayer ? '<div class="intent"></div>' : `<div class="intent">${intentHTML(eng, cr)}</div>`}
+    ${isPlayer ? `<div class="intent incoming">${incomingHTML(eng, cr)}</div>` : `<div class="intent">${intentHTML(eng, cr)}</div>`}
     <div class="avatar">${def.emoji}${def.badge ? `<span class="badge">${def.badge}</span>` : ''}</div>
     <div class="crname">${esc(isPlayer ? def.name.replace('The ', '') : def.name)}</div>
     <div class="hpbar"><div class="fill" style="width:${pct}%"></div>

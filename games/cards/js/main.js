@@ -217,16 +217,20 @@ function afterCombatAction() {
   const c = run && run.combat;
   if (!c) return;
   if (c.phase === 'won') {
-    ui.busy = true;
+    if (ui.ending) return;
+    ui.busy = true; ui.ending = true;
     setTimeout(() => {
+      ui.ending = false;
+      if (!run || !run.combat || run.combat.phase !== 'won') { ui.busy = false; return; }
       Audio.sfx('win');
       Run.combatWon(run);
       ui.busy = false; ui.sel = null; ui.potSel = null;
       save(); render();
     }, delay(700));
   } else if (c.phase === 'lost') {
-    ui.busy = true;
-    setTimeout(() => { die(); ui.busy = false; }, delay(900));
+    if (ui.ending) return;
+    ui.busy = true; ui.ending = true;
+    setTimeout(() => { ui.ending = false; if (run && run.screen === 'combat') die(); ui.busy = false; }, delay(900));
   } else if (c.phase === 'enemy' && !ui.enemyLoop) {
     runEnemyPhase();
   }

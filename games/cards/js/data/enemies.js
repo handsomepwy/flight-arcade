@@ -91,7 +91,7 @@ enemy('stag', { name: 'Gloam Stag', emoji: '🦌', hp: [74, 78], elite: true,
   },
   ai: (e, me) => me.turn === 0 ? 'bellow' : (me.turn % 4 === 0 ? 'bellow' : pickW(e, me, [['gore', 50], ['charge', 50]], 1)),
 });
-enemy('lantern', { name: 'Hollow Lantern', emoji: '🏮', hp: [32, 35], elite: true,
+enemy('lantern', { name: 'Hollow Lantern', emoji: '🪔', hp: [32, 35], elite: true,
   moves: {
     flare: { name: 'Flare', dmg: 9 },
     kindle: { name: 'Kindle', i: 'debuff', dmg: 3, do: (e) => e.apply(e.p, 'burn', 3) },
