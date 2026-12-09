@@ -71,7 +71,7 @@ p { margin: .4em 0 .8em; }
 /* ---------------- title ---------------- */
 .title-screen { align-items: center; justify-content: center; overflow-y: auto; }
 .title-inner { text-align: center; width: min(460px, 90vw); }
-.logo { font-size: 96px; filter: drop-shadow(0 0 30px #ff9a3c88); animation: glow 3s ease-in-out infinite; }
+.logo { font-size: 96px; filter: drop-shadow(0 0 30px #ff9a3c88); animation: glow 3s ease-in-out 3; }
 @keyframes glow { 50% { filter: drop-shadow(0 0 50px #ffb347cc); transform: translateY(-4px); } }
 .title-inner h1 { font-size: 56px; margin: 0; background: linear-gradient(180deg, #ffe2b0, #ff9a3c); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tag { color: var(--muted); font-size: 18px; }
@@ -117,7 +117,7 @@ p { margin: .4em 0 .8em; }
 .evchoice { text-align: left; padding: 14px 16px; min-height: 64px; border-radius: 14px; background: #2a2338; border: 1px solid var(--line); }
 .evchoice b { font-size: 18px; color: var(--warm); }
 .evchoice small { font-size: 15px; color: #d6cde3; }
-.chest { cursor: pointer; animation: wobble 2s ease-in-out infinite; display: inline-block; }
+.chest { cursor: pointer; animation: wobble 2s ease-in-out 3; display: inline-block; }
 @keyframes wobble { 0%, 80%, 100% { transform: rotate(0) } 85% { transform: rotate(-6deg) } 90% { transform: rotate(6deg) } 95% { transform: rotate(-3deg) } }
 .statgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
 @media (max-width: 600px) { .statgrid { grid-template-columns: repeat(2, 1fr); } }
@@ -228,6 +228,8 @@ p { margin: .4em 0 .8em; }
 .pile small { font-size: 10px; color: var(--muted); text-transform: uppercase; }
 .hint { flex: 1; text-align: center; color: var(--muted); font-size: 15px; }
 .endturn { min-width: 128px; height: 56px; border-radius: 16px; font-weight: 800; font-size: 19px; background: linear-gradient(180deg, #ffcb7a, #ff8a3c); color: #2a1404; box-shadow: 0 4px 14px #ff8a3c55; }
+.endturn.ready { animation: ready 1.2s ease-in-out 4; box-shadow: 0 0 0 3px rgba(255,179,71,.35), 0 4px 14px #ff8a3c55; }
+@keyframes ready { 50% { box-shadow: 0 0 0 6px rgba(255,179,71,.25), 0 0 30px #ff8a3caa; transform: scale(1.04); } }
 .endturn:disabled { background: #333; color: #888; box-shadow: none; opacity: 1; }
 .combat.busy .hand { filter: saturate(.6) brightness(.85); }
 
@@ -254,7 +256,7 @@ p { margin: .4em 0 .8em; }
 .node.n-elite { border-color: #a5404c; }
 .node.visited { opacity: .5; }
 .node.here { opacity: 1; border-color: var(--warm); box-shadow: 0 0 0 4px #ffb34755; }
-.node.reach { border-color: #ffd59a; background: #3a2c26; animation: pulse 1.4s ease-in-out infinite; opacity: 1; }
+.node.reach { border-color: #ffd59a; background: #3a2c26; animation: pulse 1.4s ease-in-out 5; opacity: 1; box-shadow: 0 0 0 4px rgba(255,213,154,.15), 0 0 18px rgba(255,179,71,.35); }
 @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(255,213,154,.18), 0 0 26px rgba(255,179,71,.5); } }
 .map-title { position: absolute; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 14px; }
 
@@ -314,3 +316,10 @@ p { margin: .4em 0 .8em; }
   .cr.boss .avatar { font-size: 86px; }
   .topbar { min-height: 50px; }
 }
+.banner { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); font-size: 54px; font-weight: 900; letter-spacing: 1px;
+  color: #ffe2b0; text-shadow: 0 0 24px #ff9a3c, 0 3px 0 #000; animation: banner 1s ease-out forwards; white-space: nowrap; }
+@keyframes banner { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.7); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70%) scale(1); } }
+
+/* Per-act backdrop tint */
+#app[data-act="2"] { background: radial-gradient(900px 600px at 70% -10%, #1d3330 0%, transparent 70%), radial-gradient(700px 500px at 0% 110%, #2a2414 0%, transparent 70%), var(--bg); }
+#app[data-act="3"] { background: radial-gradient(900px 600px at 70% -10%, #1f2450 0%, transparent 70%), radial-gradient(700px 500px at 0% 110%, #2c1638 0%, transparent 70%), var(--bg); }

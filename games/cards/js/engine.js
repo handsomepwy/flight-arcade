@@ -298,6 +298,7 @@ export class Engine {
     const c = this.c, p = this.p;
     c.turn++;
     c.phase = 'player';
+    this.emit('turn', { n: c.turn });
     c.played = 0; c.attacks = 0; c.wristband = false;
     if (!p.st.unbreak) p.block = 0;
     const carry = this.has('heatSink') && !first ? c.energy : 0;

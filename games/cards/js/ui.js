@@ -202,7 +202,7 @@ export function combatHTML(run, eng, ui, prof) {
       <div class="hint">${hint}</div>
       <button class="pile" data-act="pile" data-pile="discard">♻️<b>${c.discard.length}</b><small>discard</small></button>
       ${c.exhaust.length ? `<button class="pile" data-act="pile" data-pile="exhaust">💨<b>${c.exhaust.length}</b><small>exhaust</small></button>` : ''}
-      <button class="endturn" data-act="endturn" ${playerTurn ? '' : 'disabled'}>${playerTurn ? 'End Turn' : '…'}</button>
+      <button class="endturn ${playerTurn && !c.hand.some((x) => eng.canPlay(x)) ? 'ready' : ''}" data-act="endturn" ${playerTurn ? '' : 'disabled'}>${playerTurn ? 'End Turn' : '…'}</button>
     </div>
     <div class="hand" id="hand">${c.hand.map((card, i) => `<div class="slot" data-i="${i}" data-uid="${card.uid}">${cardHTML(card, { eng, playable: playerTurn && eng.canPlay(card), cls: ui.sel === i ? 'sel' : '' })}</div>`).join('')}</div>
   </div>`;

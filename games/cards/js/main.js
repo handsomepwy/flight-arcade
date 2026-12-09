@@ -59,6 +59,7 @@ function render() {
     }
   }
   const mapScroll = document.getElementById('mapwrap')?.scrollTop;
+  $app.dataset.act = run && ui.view === 'run' ? run.act : 1;
   $app.innerHTML = html;
   if (run && ui.view === 'run' && run.screen === 'combat') layoutHand();
   if (run && ui.view === 'run' && run.screen === 'map') scrollMap(mapScroll);
@@ -163,10 +164,17 @@ function playEvents(evs, oldRects) {
       const el = document.querySelector(`.cr[data-uid="${ev.uid}"]`);
       if (el) { el.classList.add('acting'); }
       if (ev.move && el) floatText(el.getBoundingClientRect(), ev.move, 'movename', -6);
-    } else if (ev.k === 'toast') toast(ev.text);
+    } else if (ev.k === 'turn') banner(ev.n === 1 ? 'Fight!' : `Turn ${ev.n}`);
+    else if (ev.k === 'toast') toast(ev.text);
     else if (ev.k === 'addcard') toast(`${CARDS[ev.id].name} ×${ev.n} added to your ${ev.pile === 'draw' ? 'draw pile' : ev.pile === 'hand' ? 'hand' : 'discard pile'}`);
     k++;
   }
+}
+function banner(text) {
+  const d = document.createElement('div');
+  d.className = 'banner'; d.textContent = text;
+  $fx.appendChild(d);
+  setTimeout(() => d.remove(), 1000);
 }
 function toast(text) {
   const d = document.createElement('div');
@@ -523,10 +531,10 @@ const handlers = {
     }
     Audio.sfx('click');
     ui.sel = null; ui.potSel = null; layoutHand.prev = null;
-    const eng = Run.enterNode(run, node);
+    Run.enterNode(run, node);
     save();
     render();
-    if (run.screen === 'combat') { Audio.sfx('turn'); }
+    if (run.screen === 'combat') { Audio.sfx('turn'); banner('Fight!'); }
   },
   // combat
   endturn: () => endTurn(),
