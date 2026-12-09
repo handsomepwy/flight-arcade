@@ -26,22 +26,12 @@ Read `CLAUDE.md` and `docs/brief-cards.md` first. Only edit `games/cards/`.
 - `node tools/serve.mjs 8081` then `node games/cards/tools/cdp.mjs <script.mjs>` — drives headless Chrome
   over DevTools (touch taps, screenshots into %TEMP%). Page exposes `window.__lf` (run, ui, render, save, Run, Engine).
   - `ui-run.mjs` (env `W H CH SEED`): plays a whole run through the real UI using `uibot.js`.
-  - `ui-stuck-repro.mjs`: reproduces the open issue below.
+  - `ui-stuck-repro.mjs`: was the repro for the (now fixed) issue below.
 
-## OPEN ISSUE (was mid-investigation)
-In **portrait (820×1180), seed 21, lamp**, the UI bot gets stuck on floor 2 (2× Gutter Rat), turn 2:
-`ui.sel = 0` (Strike selected), both rats `.targetable`, energy 4, phase `player`, busy false, no overlay —
-yet the bot's `el.click()` on `.cr.enemy` never plays the card; it loops forever (earlier "page navigated/crash"
-symptoms were this loop hitting timeouts; memory is fine: ~2 MB heap, 134 DOM nodes).
-
-Not yet known if it's real or a bot artifact. Evidence for artifact: real CDP touch taps (card, then enemy)
-against 2 rats worked in landscape. Suspects to check:
-1. `bindTap` click fallback being suppressed (`lastFire` / `suppressClickUntil`) for the bot's synthetic clicks.
-2. `handlers.enemy` → `playCard` → `eng.canPlay` / `ui.busy` path; log inside `handlers.enemy`.
-3. Bot's synthetic `tapSlot` pointer events (pointerId 7) leaving `drag` in a weird state.
-Quickest proof: on the iPad, portrait, fight with 2 enemies, tap Strike then tap an enemy — does it play?
-If a real finger can hit it, it's a must-fix (you couldn't attack).
+## Resolved 2026-12-10: portrait stuck bot
+Cause: `#app` carried `data-act` (per-act tint), so `bindTap` matched the root on every tap and armed the 700ms
+click de-dup, swallowing the bot's synthetic `el.click()` on enemies. Real touch taps worked. Renamed to `data-tint`;
+`bindTap` now ignores the root. **Never put `data-act` on a container.** UI bot ran clean on 5 seeds (portrait + landscape).
 
 ## Nice-to-haves if time remains before freeze
 - Balance tuning from the user's iPad feedback (act 2 bosses Hollow Crown / Bog Leviathan are the walls for the bot).
-- More portrait UI-bot runs on other seeds once the issue above is resolved.
