@@ -7,6 +7,19 @@ Installed from GitHub Pages as a Home Screen web app; a service worker precaches
 - **Hard deadline: Thursday 2026-12-10, 8pm Pacific = feature freeze.** The user tests on the iPad in
   airplane mode that night. The flight is Friday 2026-12-11 at 11am Pacific. Ship playable over ambitious.
 
+## Games and scope
+
+The user asked for **two games**, one per agent. Each agent takes instructions from the user only.
+Agents don't instruct, message or redirect each other.
+
+| Game | Folder | Built by | Status |
+|---|---|---|---|
+| Orbitune: one-button rhythm game, ADOFAI-style. Imports `.adofai` levels and user songs. 11 built-in songs. Fails on a miss, with retry from checkpoint. | `games/orbitune/` | main session | requested, shipped |
+| Lanternfall: roguelike deckbuilder | `games/cards/` | deckbuilder agent | requested, shipped |
+| Nonograms: generated picture-logic puzzles, 5×5 to 25×25, with hints and autosave | `games/nonogram/` | main session | **extra, not requested.** Added on the main session's own initiative. The user may drop it. |
+
+Don't add new games or large features beyond this without asking the user first.
+
 ## Several agents work on this repo at once
 
 Each agent owns exactly one folder. **Only edit files inside your folder.**
