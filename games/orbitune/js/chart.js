@@ -210,9 +210,17 @@ export function compileLevel(level) {
     if (tiles[i - 1].dur <= 1e-9 && i > 1) continue; // landing right after a midspin is automatic
     hits.push({ tile: i, time: tiles[i].start + offset, auto: !!tiles[i - 1].auto });
   }
+  // checkpoints: index of the first hit after each Checkpoint tile (restart point)
+  const cpFloors = actions.filter((a) => a.eventType === 'Checkpoint').map((a) => Math.round(a.floor));
+  const checkpoints = new Set();
+  for (const f of cpFloors) { const k = hits.findIndex((h) => h.tile >= f + 1); if (k > 0) checkpoints.add(k); }
+  if (!cpFloors.length && hits.length > 40) { // levels without checkpoints get one about every 30 s
+    let next = hits[0].time + 30;
+    hits.forEach((h, k) => { if (h.time >= next && k < hits.length - 10) { checkpoints.add(k); next = h.time + 30; } });
+  }
   const pitch = Number(settings.pitch) > 0 ? Number(settings.pitch) / 100 : 1;
   return {
-    tiles, hits, bpm: startBpm, offset, pitch,
+    tiles, hits, bpm: startBpm, offset, pitch, checkpoints: [...checkpoints].sort((a, b) => a - b),
     warnings: [...warnings],
     length: hits.length ? hits[hits.length - 1].time : 0,
   };

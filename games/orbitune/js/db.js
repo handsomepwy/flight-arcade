@@ -38,7 +38,7 @@ export const db = {
 
 // Settings in localStorage
 const SKEY = 'fa.orbitune.settings';
-const DEFAULTS = { offsetMs: 0, hitsounds: true, hitVolume: 0.45, musicVolume: 0.9, zoom: 1, calibrated: false };
+const DEFAULTS = { noFail: false, offsetMs: 0, hitsounds: true, hitVolume: 0.45, musicVolume: 0.9, zoom: 1, calibrated: false };
 export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SKEY) || '{}') }; } catch { return { ...DEFAULTS }; }
 }

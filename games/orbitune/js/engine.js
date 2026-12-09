@@ -20,12 +20,16 @@ export class Game {
     this.s = settings;
     this.hooks = hooks;
     this.autoplay = !!hooks.autoplay;
+    this.autoUntil = hooks.autoUntil ?? -1; // test hook: auto-hit until this hit index
     this.tiles = chart.tiles;
     this.hits = chart.hits;
     this.cal = (settings.offsetMs || 0) / 1000;
-    this.k = 0;          // pivot tile
-    this.pending = 0;    // next hit to judge
-    this.hsIndex = 0;    // next hitsound to schedule
+    this.startHit = Math.max(0, Math.min(hooks.startHit || 0, this.hits.length - 1));
+    this.failMode = !settings.noFail && !this.autoplay;
+    this.failed = false;
+    this.k = this.startHit > 0 ? this.hits[this.startHit].tile - 1 : 0; // pivot tile
+    this.pending = this.startHit; // next hit to judge
+    this.hsIndex = this.startHit; // next hitsound to schedule
     this.counts = { perfect: 0, early: 0, late: 0, fearly: 0, flate: 0, miss: 0, tooearly: 0 };
     this.score = 0; this.combo = 0; this.maxCombo = 0;
     this.pops = [];
@@ -49,12 +53,15 @@ export class Game {
 
   start() {
     const c = audio();
-    const first = this.hits.length ? this.hits[0].time : 0;
-    const beat = 60 / this.chart.bpm;
+    const first = this.hits.length ? this.hits[this.startHit].time : 0;
+    const beat = 60 / (this.startHit > 0 ? this.tiles[this.k].bpm : this.chart.bpm);
     const preroll = Math.max(2.2, 4 * beat);
-    const delay = Math.max(0.35, preroll - first);
+    // music time at which playback begins (negative = silence before the song starts)
+    const musicFrom = this.startHit > 0 ? Math.max(0, first - preroll) : Math.min(0, first - preroll);
+    const lead = 0.35;
     tickClock();
-    this.songStart = ctxNow() + delay;
+    this.songStart = ctxNow() + lead - musicFrom;
+    const delay = this.songStart - ctxNow();
     if (this.buffer) {
       this.src = c.createBufferSource();
       this.src.buffer = this.buffer;
@@ -62,13 +69,15 @@ export class Game {
       this.musicGain = c.createGain();
       this.musicGain.gain.value = this.s.musicVolume ?? 0.9;
       this.src.connect(this.musicGain); this.musicGain.connect(masterGain());
-      this.src.start(c.currentTime + (this.songStart - ctxNow()));
+      const pitch = this.chart.pitch || 1;
+      if (musicFrom > 0) this.src.start(c.currentTime + lead, musicFrom * pitch);
+      else this.src.start(c.currentTime + (this.songStart - ctxNow()));
     }
     // countdown ticks on the last beats before the first hit
     if (this.s.hitsounds !== false) {
       for (let i = 4; i >= 1; i--) {
         const t = first - i * beat;
-        if (t > -delay + 0.05) playClick(c.currentTime + (this.songStart + t - ctxNow()), { high: i === 1, gain: (this.s.hitVolume ?? 0.45) * 0.7 });
+        if (t > musicFrom + 0.05 && t > -delay + 0.05) playClick(c.currentTime + (this.songStart + t - ctxNow()), { high: i === 1, gain: (this.s.hitVolume ?? 0.45) * 0.7 });
       }
     }
     const t0 = this.musicTime() - this.chart.offset;
@@ -157,7 +166,7 @@ export class Game {
   _pop(kind, tile) { this.pops.push({ kind, x: tile.x, y: tile.y, t: performance.now() }); if (this.pops.length > 12) this.pops.shift(); }
 
   accuracy() {
-    const judged = this.pending + this.counts.tooearly;
+    const judged = this.pending - this.startHit + this.counts.tooearly;
     return judged ? this.score / judged : 1;
   }
 
@@ -175,12 +184,13 @@ export class Game {
     requestAnimationFrame(this._raf);
     const dt = Math.min(0.1, (ts - (this.lastFrame || ts)) / 1000);
     this.lastFrame = ts;
-    if (this.paused) { this._draw(this._lastT ?? 0, 0); return; }
+    if (this.paused || this.failed) { this._draw(this._lastT ?? 0, this.failed ? dt : 0); return; }
     const m = this.musicTime();
     // autoplay
-    while (this.pending < this.hits.length && (this.autoplay || this.hits[this.pending].auto) && m >= this.hits[this.pending].time) this._register('perfect', this.hits[this.pending], true);
+    while (this.pending < this.hits.length && (this.autoplay || this.hits[this.pending].auto || this.pending < this.autoUntil) && m >= this.hits[this.pending].time) this._register('perfect', this.hits[this.pending], true);
     // auto miss
     while (this.pending < this.hits.length && m > this.hits[this.pending].time + this.win[this.pending].late) {
+      if (this.failMode) { this._fail(); return; }
       this._register('miss', this.hits[this.pending], true);
     }
     // hitsounds (scheduled on the audio clock, independent of calibration)
@@ -201,6 +211,21 @@ export class Game {
       this.finished = true;
       this.hooks.onFinish && this.hooks.onFinish(this.result());
     }
+  }
+
+  _fail() {
+    this.failed = true;
+    this.finished = true;
+    this.counts.miss++;
+    this._pop('miss', this.tiles[Math.min(this.tiles.length - 1, this.k + 1)]);
+    if (this.musicGain) {
+      const c = audio();
+      this.musicGain.gain.setTargetAtTime(0, c.currentTime, 0.12);
+      try { this.src.stop(c.currentTime + 0.8); } catch { /* ignore */ }
+    }
+    const cps = this.chart.checkpoints || [];
+    let cp = 0; for (const h of cps) if (h <= this.pending && h > 0) cp = h;
+    this.hooks.onFail && this.hooks.onFail({ progress: this.progress(), checkpoint: cp, ...this.result() });
   }
 
   result() {

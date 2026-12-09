@@ -14,7 +14,7 @@ const bufferCache = new Map();
 let game = null;
 
 const DIFF_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const GAMEPLAY_EVENTS = new Set(['Twirl', 'SetSpeed', 'Pause', 'Hold', 'MultiPlanet', 'FreeRoam', 'FreeRoamTwirl', 'FreeRoamRemove']);
+const GAMEPLAY_EVENTS = new Set(['Twirl', 'SetSpeed', 'Pause', 'Hold', 'MultiPlanet', 'FreeRoam', 'FreeRoamTwirl', 'FreeRoamRemove', 'Checkpoint', 'PositionTrack', 'AutoPlayTiles']);
 
 // ---------------- helpers ----------------
 function busy(text) { $('#busy-text').textContent = text || 'Working…'; $('#busy').hidden = !text; }
@@ -223,7 +223,7 @@ async function play(key) {
   }
 }
 
-function startGame(chart, buffer, title, key) {
+function startGame(chart, buffer, title, key, startHit = 0) {
   $('#home').hidden = true; $('#play').hidden = false;
   $('#overlay').hidden = true;
   $('#hud-title').textContent = title;
@@ -232,6 +232,9 @@ function startGame(chart, buffer, title, key) {
   let lastUi = 0;
   game = new Game($('#cv'), chart, buffer, settings, {
     autoplay: params.has('auto'),
+    startHit,
+    autoUntil: params.has('autoUntil') ? Number(params.get('autoUntil')) : undefined,
+    onFail(info) { failed(info, chart, buffer, title, key); },
     onFrame(g) {
       const now = performance.now();
       if (now - lastUi < 100) return; lastUi = now;
@@ -239,7 +242,7 @@ function startGame(chart, buffer, title, key) {
       $('#acc').textContent = pct(g.accuracy());
       $('#combo').textContent = g.combo > 2 ? `${g.combo} combo` : '';
     },
-    onFinish(res) { finish(res, chart, buffer, title, key); },
+    onFinish(res) { if (!game.failed) finish(res, chart, buffer, title, key, startHit > 0); },
     onPauseRequest() { pauseMenu(chart, buffer, title, key); },
   });
   game.start();
@@ -261,7 +264,7 @@ async function pauseMenu(chart, buffer, title, key) {
       clearInterval(it); o.hidden = true; game.resume();
     }, 600);
   };
-  $('#p-restart').onclick = () => { unlock(); game.stop(); startGame(chart, buffer, title, key); };
+  $('#p-restart').onclick = () => { unlock(); game.stop(); startGame(chart, buffer, title, key, 0); };
   $('#p-quit').onclick = () => quit();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && game && !$('#play').hidden) $('#btn-pause').click(); });
@@ -278,15 +281,34 @@ function gradeFor(res) {
   return res.accuracy >= 0.95 ? 'Excellent' : res.accuracy >= 0.85 ? 'Great' : res.accuracy >= 0.7 ? 'Clear' : 'Keep practicing';
 }
 
-async function finish(res, chart, buffer, title, key) {
+function failed(info, chart, buffer, title, key) {
+  const o = $('#overlay');
+  const cp = info.checkpoint;
+  setTimeout(() => {
+    o.innerHTML = `<div class="panel"><h2 style="color:#ff6b7a">Missed!</h2><p>${esc(title)}</p>
+      <div class="big-acc">${Math.floor(info.progress * 100)}%</div>
+      <div class="grade">of the level cleared · accuracy so far ${pct(info.accuracy)}</div>
+      <div class="row">
+        ${cp ? '<button class="btn" id="f-cp">Retry from checkpoint</button>' : ''}
+        <button class="btn ${cp ? 'ghost' : ''}" id="f-retry">Retry</button>
+        <button class="btn ghost" id="f-quit">Song list</button></div>
+      <p class="hint" style="margin-top:12px">Settings ⚙︎ has a No-fail mode if you just want to play through.</p></div>`;
+    o.hidden = false;
+    if (cp) $('#f-cp').onclick = () => { unlock(); startGame(chart, buffer, title, key, cp); };
+    $('#f-retry').onclick = () => { unlock(); startGame(chart, buffer, title, key, 0); };
+    $('#f-quit').onclick = () => quit();
+  }, 650);
+}
+
+async function finish(res, chart, buffer, title, key, fromCheckpoint) {
   const prev = await scoreFor(key);
-  const best = Math.max(res.accuracy, prev?.best ?? 0);
-  if (!params.has('auto')) await db.put('scores', { best, combo: Math.max(res.maxCombo, prev?.combo ?? 0), plays: (prev?.plays ?? 0) + 1 }, key);
+  const best = fromCheckpoint ? (prev?.best ?? 0) : Math.max(res.accuracy, prev?.best ?? 0);
+  if (!params.has('auto') && !fromCheckpoint && !settings.noFail) await db.put('scores', { best, combo: Math.max(res.maxCombo, prev?.combo ?? 0), plays: (prev?.plays ?? 0) + 1 }, key);
   const c = res.counts;
   const o = $('#overlay');
   o.innerHTML = `<div class="panel"><h2>${esc(gradeFor(res))}</h2><p>${esc(title)}</p>
     <div class="big-acc">${pct(res.accuracy)}</div>
-    <div class="grade">${res.accuracy > (prev?.best ?? 0) && prev ? 'New best!' : prev ? `Best ${pct(best)}` : ''} · max combo ${res.maxCombo}/${res.total}</div>
+    <div class="grade">${fromCheckpoint ? 'Cleared from a checkpoint (not saved)' : settings.noFail ? 'No-fail mode (not saved)' : res.accuracy > (prev?.best ?? 0) && prev ? 'New best!' : prev ? `Best ${pct(best)}` : ''} · max combo ${res.maxCombo}/${res.total}</div>
     <div class="counts">
       <div><b style="color:#5ee6a8">${c.perfect}</b>Perfect</div>
       <div><b style="color:#ffd76a">${c.early + c.late}</b>Early/Late</div>
@@ -365,6 +387,7 @@ $('#btn-settings').onclick = () => {
   const panel = document.createElement('div');
   panel.className = 'overlay'; panel.style.position = 'fixed';
   panel.innerHTML = `<div class="panel"><h2>Settings</h2>
+    <label class="setting"><span>No-fail mode <small class="hint">(misses don't end the run; scores aren't saved)</small></span><input type="checkbox" id="s-nf" ${settings.noFail ? 'checked' : ''}></label>
     <label class="setting"><span>Hit sounds</span><input type="checkbox" id="s-hs" ${settings.hitsounds ? 'checked' : ''}></label>
     <label class="setting"><span>Hit sound volume</span><input type="range" id="s-hv" min="0" max="1" step="0.05" value="${settings.hitVolume}"></label>
     <label class="setting"><span>Music volume</span><input type="range" id="s-mv" min="0" max="1" step="0.05" value="${settings.musicVolume}"></label>
@@ -372,6 +395,7 @@ $('#btn-settings').onclick = () => {
     <div class="row"><button class="btn" id="s-done">Done</button></div></div>`;
   document.body.appendChild(panel);
   panel.querySelector('#s-done').onclick = () => {
+    settings.noFail = panel.querySelector('#s-nf').checked;
     settings.hitsounds = panel.querySelector('#s-hs').checked;
     settings.hitVolume = Number(panel.querySelector('#s-hv').value);
     settings.musicVolume = Number(panel.querySelector('#s-mv').value);
