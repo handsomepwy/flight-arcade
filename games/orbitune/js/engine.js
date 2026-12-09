@@ -337,6 +337,19 @@ export class Game {
     const rr = -cam.rot * Math.PI / 180, cr = Math.cos(rr), sr = Math.sin(rr);
     const ox = shakeAmp > 0.002 ? (Math.random() * 2 - 1) * shakeAmp * unit : 0;
     const oy = shakeAmp > 0.002 ? (Math.random() * 2 - 1) * shakeAmp * unit : 0;
+    // safety net: levels frame their fixed cameras for a wide 16:9 screen; on the narrower iPad
+    // (esp. portrait) the ball could leave the view. Slide the camera just enough to keep it in.
+    {
+      const fix = this.camFix || (this.camFix = { x: 0, y: 0 });
+      const dx = PXw - cam.x, dy = PYw - cam.y;
+      const sx = dx * cr - dy * sr, sy = dx * sr + dy * cr; // ball in screen axes (world units)
+      const mx = Math.max(0, W / 2 / unit * 0.86 - 1.15), my = Math.max(0, H / 2 / unit * 0.8 - 1.15);
+      const ex = sx - Math.max(-mx, Math.min(mx, sx)), ey = sy - Math.max(-my, Math.min(my, sy));
+      const tx = ex * cr + ey * sr, ty = -ex * sr + ey * cr; // back to world axes
+      const k = 1 - Math.exp(-dt * 6);
+      fix.x += (tx - fix.x) * k; fix.y += (ty - fix.y) * k;
+      cam.x += fix.x; cam.y += fix.y;
+    }
     const cx = cam.x, cy = cam.y, W2 = W / 2 + ox, H2 = H / 2 + oy;
     let PX = 0, PY = 0;
     const proj = (x, y) => { const dx = x - cx, dy = y - cy; PX = W2 + (dx * cr - dy * sr) * unit; PY = H2 - (dx * sr + dy * cr) * unit; };
