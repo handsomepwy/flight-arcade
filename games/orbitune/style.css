@@ -69,3 +69,6 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 .toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 24px); transform: translateX(-50%); background: #222b45; border: 1px solid var(--line);
   padding: 12px 16px; border-radius: 12px; z-index: 60; max-width: 90vw; text-align: center; }
+.setting select { height: 40px; min-width: 110px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font-size: 15px; padding: 0 10px; }
+.hud-title, .hud-stats { text-shadow: 0 1px 3px rgba(0,0,0,.85); }
+.hud .icon-btn { background: rgba(10,14,26,.55); }

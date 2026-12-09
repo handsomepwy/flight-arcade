@@ -4,6 +4,7 @@ import { analyze, toMono, generateLevel } from './beatgen.js';
 import { Game } from './engine.js';
 import { db, loadSettings, saveSettings } from './db.js';
 import { readZip } from './zip.js';
+import { VISUAL_EVENTS, VISUAL_SETTINGS } from './fx.js';
 
 const $ = (s) => document.querySelector(s);
 const settings = loadSettings();
@@ -168,7 +169,7 @@ $('#in-level').addEventListener('change', async (e) => {
         id, kind: 'level', created: Date.now() + i,
         title: stripTags(s.song) || name.replace(/\.adofai$/i, ''), artist: stripTags(s.artist), author: stripTags(s.author),
         difficulty: s.difficulty, tiles: level.angles.length, length: chart.length, hasAudio: !!au, warnings,
-        level: { settings: pickSettings(s), angles: level.angles, actions: level.actions.filter((a) => GAMEPLAY_EVENTS.has(a.eventType)) },
+        level: { settings: pickSettings(s), angles: level.angles, actions: level.actions.filter((a) => GAMEPLAY_EVENTS.has(a.eventType) || VISUAL_EVENTS.has(a.eventType) || a.eventType === 'RepeatEvents') },
       });
       ok++;
     } catch (err) {
@@ -181,7 +182,7 @@ $('#in-level').addEventListener('change', async (e) => {
   renderList();
 });
 function pickSettings(s) {
-  const keep = ['bpm', 'offset', 'pitch', 'volume', 'countdownTicks', 'songFilename', 'song', 'artist', 'author', 'rotation', 'separateCountdownTime'];
+  const keep = ['bpm', 'offset', 'pitch', 'volume', 'countdownTicks', 'songFilename', 'song', 'artist', 'author', 'separateCountdownTime', ...VISUAL_SETTINGS];
   const o = {}; for (const k of keep) if (k in s) o[k] = s[k]; return o;
 }
 
@@ -215,6 +216,7 @@ async function play(key) {
       title = kind === 'u' ? `${t.title} · ${DIFF_LABEL[diff]}` : t.title;
     }
     const chart = compileLevel(level);
+    chart.level = level; // visual events and settings for the effects
     busy(null);
     startGame(chart, buffer, title, key);
   } catch (err) {
@@ -391,18 +393,32 @@ $('#btn-settings').onclick = () => {
     <label class="setting"><span>Hit sounds</span><input type="checkbox" id="s-hs" ${settings.hitsounds ? 'checked' : ''}></label>
     <label class="setting"><span>Hit sound volume</span><input type="range" id="s-hv" min="0" max="1" step="0.05" value="${settings.hitVolume}"></label>
     <label class="setting"><span>Music volume</span><input type="range" id="s-mv" min="0" max="1" step="0.05" value="${settings.musicVolume}"></label>
+    <label class="setting"><span>Effects <small class="hint">(camera moves, flashes, glow · Light saves battery)</small></span>
+      <select id="s-fx"><option value="full">Full</option><option value="lite">Light</option><option value="off">Off</option></select></label>
     <label class="setting"><span>Zoom</span><input type="range" id="s-z" min="0.6" max="1.6" step="0.05" value="${settings.zoom}"></label>
     <div class="row"><button class="btn" id="s-done">Done</button></div></div>`;
   document.body.appendChild(panel);
+  panel.querySelector('#s-fx').value = settings.effects || 'full';
   panel.querySelector('#s-done').onclick = () => {
     settings.noFail = panel.querySelector('#s-nf').checked;
     settings.hitsounds = panel.querySelector('#s-hs').checked;
     settings.hitVolume = Number(panel.querySelector('#s-hv').value);
     settings.musicVolume = Number(panel.querySelector('#s-mv').value);
     settings.zoom = Number(panel.querySelector('#s-z').value);
+    settings.effects = panel.querySelector('#s-fx').value;
     saveSettings(settings); panel.remove();
   };
 };
+
+// dev/test hook: ?level=<url of .adofai>&song=<url>&auto
+async function devLevel(url, song) {
+  $('#home').hidden = true;
+  const level = parseLevel(await (await fetch(url)).text());
+  const chart = compileLevel(level); chart.level = level;
+  let buffer = null; try { if (song) buffer = await loadBuffer('dev', song); } catch (e) { console.error(e); }
+  if (params.has('from')) { const t = Number(params.get('from')); const k = chart.hits.findIndex((h) => h.time >= t); startGame(chart, buffer, 'dev', 'dev:' + url, Math.max(0, k)); }
+  else startGame(chart, buffer, 'dev', 'dev:' + url);
+}
 
 // ---------------- boot ----------------
 (async function boot() {
@@ -410,4 +426,5 @@ $('#btn-settings').onclick = () => {
   try { builtin = await (await fetch('levels/index.json')).json(); } catch { builtin = []; }
   renderList();
   if (params.get('play')) { $('#home').hidden = true; play(params.get('play')); }
+  if (params.get('level')) devLevel(params.get('level'), params.get('song'));
 })();

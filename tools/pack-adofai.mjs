@@ -11,6 +11,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { parseLevel, compileLevel } from '../games/orbitune/js/chart.js';
+import { VISUAL_EVENTS } from '../games/orbitune/js/fx.js';
+const KEEP_EVENTS = new Set(['Twirl', 'SetSpeed', 'Pause', 'Hold', 'MultiPlanet', 'FreeRoam', 'FreeRoamTwirl', 'FreeRoamRemove', 'Checkpoint', 'PositionTrack', 'AutoPlayTiles', 'RepeatEvents', ...VISUAL_EVENTS]);
 
 const FF = existsSync('D:/ffmpeg/bin/ffmpeg.exe') ? 'D:/ffmpeg/bin/ffmpeg.exe' : 'ffmpeg';
 const APP = '977950';
@@ -127,8 +129,9 @@ for (const dir of dirs) {
           audioBuf = await fs.readFile(out);
         }
       }
-      // keep the level JSON as-is except the song name (strip decorations to save space)
-      const lv = { settings: { ...s, songFilename: audioName || song }, angleData: level.angles, actions: level.actions.filter((a) => !['AddDecoration', 'AddText', 'MoveDecorations', 'SetText', 'AddObject', 'SetObject', 'Bloom', 'Flash', 'MoveCamera', 'CustomBackground', 'ShakeScreen', 'SetFilter', 'SetFilterAdvanced', 'HallOfMirrors', 'RecolorTrack', 'MoveTrack', 'ColorTrack', 'AnimateTrack', 'ScreenTile', 'ScreenScroll', 'EmitParticle', 'SetParticle', 'AddParticle'].includes(a.eventType)) };
+      // keep the level JSON as-is except the song name; keep gameplay + the visual events Orbitune draws,
+      // drop decorations/particles (they need image files Orbitune doesn't load)
+      const lv = { settings: { ...s, songFilename: audioName || song }, angleData: level.angles, actions: level.actions.filter((a) => KEEP_EVENTS.has(a.eventType)) };
       const prefix = `${item}/${path.dirname(rel) === '.' ? '' : path.dirname(rel) + '/'}`;
       const lvBuf = Buffer.from(JSON.stringify(lv));
       await zip.add(prefix + path.basename(rel), lvBuf); zipSize += lvBuf.length;
