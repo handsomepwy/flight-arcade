@@ -12,14 +12,20 @@ import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { parseLevel, compileLevel } from '../games/orbitune/js/chart.js';
 import { VISUAL_EVENTS } from '../games/orbitune/js/fx.js';
-const KEEP_EVENTS = new Set(['Twirl', 'SetSpeed', 'Pause', 'Hold', 'MultiPlanet', 'FreeRoam', 'FreeRoamTwirl', 'FreeRoamRemove', 'Checkpoint', 'PositionTrack', 'AutoPlayTiles', 'RepeatEvents', ...VISUAL_EVENTS]);
+import { DECO_EVENTS } from '../games/orbitune/js/deco.js';
+const KEEP_EVENTS = new Set(['Twirl', 'SetSpeed', 'Pause', 'Hold', 'MultiPlanet', 'FreeRoam', 'FreeRoamTwirl', 'FreeRoamRemove', 'Checkpoint', 'PositionTrack', 'AutoPlayTiles', 'RepeatEvents',
+  'SetConditionalEvents', 'SetHitsound', 'PlaySound', ...VISUAL_EVENTS, ...DECO_EVENTS]);
+// Decoration images are shrunk and converted to WebP so a level's images fit in the iPad's memory:
+// each workshop item gets at most IMG_BUDGET pixels in total, and no side longer than IMG_MAX.
+const IMG_BUDGET = 40e6, IMG_MAX = 1280, IMG_SMALL = 256 * 256;
 
 const FF = existsSync('D:/ffmpeg/bin/ffmpeg.exe') ? 'D:/ffmpeg/bin/ffmpeg.exe' : 'ffmpeg';
+const FP = FF.replace(/ffmpeg(\.exe)?$/, (m, e) => 'ffprobe' + (e || ''));
 const APP = '977950';
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const pos = args.filter((a) => !a.startsWith('--'));
-const KEEP_AUDIO = /\.(mp3|m4a|aac|wav)$/i;
+const KEEP_AUDIO = /\.(mp3|m4a|aac)$/i; // anything else (ogg, wav...) is converted to AAC
 const ANY_AUDIO = /\.(mp3|m4a|aac|wav|ogg|flac|opus|aiff?)$/i;
 const CHUNK = 150e6;
 
@@ -77,6 +83,21 @@ class ZipWriter {
   }
 }
 
+function levelImageNames(level) {
+  const out = new Set();
+  if (level.settings.bgImage) out.add(String(level.settings.bgImage));
+  for (const a of level.actions) {
+    if ((a.eventType === 'AddDecoration' || a.eventType === 'MoveDecorations') && a.decorationImage) out.add(String(a.decorationImage));
+    if (a.eventType === 'CustomBackground' && a.bgImage) out.add(String(a.bgImage));
+  }
+  return [...out];
+}
+function probe(file) {
+  const o = execFileSync(FP, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file]).toString().trim();
+  const [w, h] = o.split(',').map(Number);
+  return w > 0 && h > 0 ? { w, h } : null;
+}
+
 const IGNORED_GAMEPLAY = ['FreeRoam', 'FreeRoamTwirl', 'FreeRoamRemove', 'FreeRoamWarning', 'Hide', 'ScaleRadius', 'PositionTrack', 'Checkpoint', 'AutoPlayTiles', 'Multitap', 'TileDimensions', 'SetPlanetRotation', 'ScalePlanets'];
 
 const dirs = pos[0] ? [pos[0]] : steamWorkshopDirs();
@@ -100,6 +121,30 @@ for (const dir of dirs) {
     if (!(await fs.stat(root)).isDirectory()) continue;
     const files = await walk(root);
     const levels = files.filter((f) => /\.adofai$/i.test(f));
+    const byLower = new Map(files.map((f) => [path.resolve(f).toLowerCase(), f]));
+    // images used by this item's levels: plan one shared scale so the item stays within the budget
+    const imgPlan = new Map(); // absolute source path -> { w, h, tw, th, out, rel }
+    if (!check) {
+      for (const lf of levels) {
+        let lv; try { lv = parseLevel(await fs.readFile(lf, 'utf8')); } catch { continue; }
+        for (const nm of levelImageNames(lv)) {
+          const src = byLower.get(path.resolve(path.dirname(lf), nm.replace(/\\/g, '/')).toLowerCase());
+          if (!src || imgPlan.has(src)) continue;
+          let d = null; try { d = probe(src); } catch { /* unreadable */ }
+          if (d) imgPlan.set(src, d);
+        }
+      }
+      const capped = (d) => { const k = Math.min(1, IMG_MAX / Math.max(d.w, d.h)); return d.w * d.h * k * k; };
+      let big = 0; for (const d of imgPlan.values()) if (d.w * d.h > IMG_SMALL) big += capped(d);
+      const s = Math.min(1, Math.sqrt(IMG_BUDGET / Math.max(1, big)));
+      for (const [src, d] of imgPlan) {
+        const k = d.w * d.h <= IMG_SMALL ? 1 : Math.min(1, IMG_MAX / Math.max(d.w, d.h)) * s;
+        d.tw = Math.max(1, Math.round(d.w * k)); d.th = Math.max(1, Math.round(d.h * k));
+        d.rel = path.relative(root, src).replace(/\\/g, '/').replace(/\.[^./]+$/, '') + '.webp';
+        d.out = path.join(tmp, item, d.rel.replace(/\//g, '__') + `.${d.tw}x${d.th}.webp`);
+      }
+      if (imgPlan.size) console.log(`  ${item}: ${imgPlan.size} images, scaled to ${(s * 100).toFixed(0)}%`);
+    }
     for (const lf of levels) {
       const rel = path.relative(root, lf).replace(/\\/g, '/');
       let level, chart, raw;
@@ -129,10 +174,29 @@ for (const dir of dirs) {
           audioBuf = await fs.readFile(out);
         }
       }
-      // keep the level JSON as-is except the song name; keep gameplay + the visual events Orbitune draws,
-      // drop decorations/particles (they need image files Orbitune doesn't load)
+      // keep the level JSON as-is except the song name; keep gameplay + the visual events Orbitune draws
+      // (decorations included), drop what it doesn't (particles, objects, editor-only events)
       const lv = { settings: { ...s, songFilename: audioName || song }, angleData: level.angles, actions: level.actions.filter((a) => KEEP_EVENTS.has(a.eventType)) };
       const prefix = `${item}/${path.dirname(rel) === '.' ? '' : path.dirname(rel) + '/'}`;
+      // decoration images -> WebP, named relative to the level file
+      const imgs = {};
+      for (const nm of levelImageNames(level)) {
+        const src = byLower.get(path.resolve(lfDir, nm.replace(/\\/g, '/')).toLowerCase());
+        const d = src && imgPlan.get(src);
+        if (!d) continue;
+        if (!existsSync(d.out)) {
+          await fs.mkdir(path.dirname(d.out), { recursive: true });
+          const alpha = !/\.jpe?g$/i.test(src);
+          const small = d.tw * d.th <= IMG_SMALL;
+          execFileSync(FF, ['-v', 'error', '-y', '-i', src, '-vf', `scale=${d.tw}:${d.th}:flags=${small ? 'neighbor' : 'lanczos'}`, '-frames:v', '1',
+            '-c:v', 'libwebp', ...(small ? ['-lossless', '1'] : ['-quality', '80']), '-pix_fmt', alpha ? 'yuva420p' : 'yuv420p', d.out]);
+        }
+        const fileRel = path.relative(path.join(root, path.dirname(rel)), path.join(root, d.rel)).replace(/\\/g, '/');
+        imgs[nm] = { file: fileRel, w: d.w, h: d.h };
+        const entry = `${item}/${d.rel}`;
+        if (!zip.central.some((c) => c.nb.toString() === entry)) { const b = await fs.readFile(d.out); await zip.add(entry, b); zipSize += b.length; }
+      }
+      if (Object.keys(imgs).length) lv.orbituneImages = imgs;
       const lvBuf = Buffer.from(JSON.stringify(lv));
       await zip.add(prefix + path.basename(rel), lvBuf); zipSize += lvBuf.length;
       if (audioBuf && !zip.central.some((c) => c.nb.toString() === prefix + audioName)) { await zip.add(prefix + audioName, audioBuf); zipSize += audioBuf.length; }

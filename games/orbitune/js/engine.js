@@ -1,7 +1,10 @@
 // Gameplay: audio-synced orbit, input judgment, rendering.
-import { audio, masterGain, ctxNow, ctxAtPerf, playClick, tickClock } from './audio.js';
+import { audio, masterGain, ctxNow, ctxAtPerf, playClick, playHitsound, tickClock } from './audio.js';
 import { moverAngle } from './chart.js';
-import { Fx, css, mixC, shade, parseColor } from './fx.js';
+import { Fx, css, mixC, shade, parseColor, liveActions } from './fx.js';
+import { Deco } from './deco.js';
+
+const SFX_EVENTS = new Set(['PlaySound']);
 
 const W_PERFECT = 0.045, W_NEAR = 0.085, W_FAR = 0.13;
 const W_MIN = 0.065;     // a window side never shrinks below this in dense streams; overlap is resolved in order
@@ -40,6 +43,13 @@ export class Game {
     this.cam = { x: 0, y: 0 };
     // effects
     this.fx = new Fx(chart.level || { settings: {}, actions: [] }, chart, buffer, settings.effects || 'full');
+    this.deco = chart.images && this.fx.mode !== 'off' ? new Deco(chart.level, chart, this.fx, chart.images) : null;
+    if (this.deco && this.deco.empty) this.deco = null;
+    this.sfx = this._buildSfx();
+    this.quality = chart._quality || 0;
+    this.resScale = [1, 0.75, 0.5, 0.5][this.quality];
+    if (this.deco) this.deco.cheap = this.quality >= 3;
+    this.sfxIndex = 0;
     const n = this.tiles.length;
     this.vx = new Float32Array(n); this.vy = new Float32Array(n); this.vr = new Float32Array(n);
     this.vsx = new Float32Array(n); this.vsy = new Float32Array(n); this.vop = new Float32Array(n);
@@ -128,6 +138,31 @@ export class Game {
 
   musicTime() { return ctxNow() - this.songStart - this.cal; }
 
+  // Sounds to schedule, in music time: one hit sound per hit (the level's own, switched by SetHitsound),
+  // plus PlaySound events. Levels without a hitsound setting (built-in, generated) keep Orbitune's click.
+  _buildSfx() {
+    const lv = this.chart.level || {}, s = lv.settings || {}, acts = lv.actions || [];
+    let name = s.hitsound != null ? String(s.hitsound) : 'click';
+    let vol = s.hitsound != null ? Number(s.hitsoundVolume ?? 100) : 100;
+    const sets = acts.filter((a) => a.eventType === 'SetHitsound' && a.gameSound !== 'Midspin').sort((p, q) => p.floor - q.floor);
+    const out = [];
+    let si = 0;
+    for (let j = this.startHit; j < this.hits.length; j++) {
+      const h = this.hits[j];
+      while (si < sets.length && sets[si].floor <= h.tile) {
+        if (sets[si].hitsound != null) name = String(sets[si].hitsound);
+        if (sets[si].hitsoundVolume != null) vol = Number(sets[si].hitsoundVolume) || 0;
+        si++;
+      }
+      out.push({ time: h.time, name, vol });
+    }
+    for (const a of liveActions(acts, SFX_EVENTS)) {
+      const t = this.fx._timeOf(a) + this.chart.offset;
+      out.push({ time: t, name: String(a.hitsound ?? 'Kick'), vol: Number(a.hitsoundVolume ?? 100) || 0 });
+    }
+    return out.sort((p, q) => p.time - q.time);
+  }
+
   _onKey(e) {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Escape') { this.hooks.onPauseRequest && this.hooks.onPauseRequest(); return; }
@@ -200,7 +235,7 @@ export class Game {
   _pivotPos() { const t = this.tiles[this.k]; return { x: t.x, y: t.y }; }
 
   _resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(2, window.devicePixelRatio || 1) * (this.resScale || 1);
     const r = this.cv.getBoundingClientRect();
     this.cv.width = Math.round(r.width * dpr); this.cv.height = Math.round(r.height * dpr);
     this.dpr = dpr;
@@ -211,6 +246,7 @@ export class Game {
     requestAnimationFrame(this._raf);
     const dt = Math.min(0.1, (ts - (this.lastFrame || ts)) / 1000);
     this.lastFrame = ts;
+    if (!this.paused && !this.failed) this._adapt(dt);
     if (this.paused || this.failed) { this._draw(this._lastT ?? 0, this.failed ? dt : 0); return; }
     const m = this.musicTime();
     // autoplay
@@ -224,10 +260,10 @@ export class Game {
     if (this.s.hitsounds !== false) {
       const c = audio();
       const am = ctxNow() - this.songStart;
-      while (this.hsIndex < this.hits.length && this.hits[this.hsIndex].time < am + 0.2) {
-        const t = this.hits[this.hsIndex].time;
-        if (t > am - 0.02) playClick(c.currentTime + (this.songStart + t - ctxNow()), { gain: this.s.hitVolume ?? 0.45 });
-        this.hsIndex++;
+      const sfx = this.sfx, gain = this.s.hitVolume ?? 0.45;
+      while (this.sfxIndex < sfx.length && sfx[this.sfxIndex].time < am + 0.2) {
+        const e = sfx[this.sfxIndex++];
+        if (e.time > am - 0.02) playHitsound(e.name, c.currentTime + (this.songStart + e.time - ctxNow()), gain * e.vol / 100);
       }
     }
     const t = m - this.chart.offset;
@@ -367,9 +403,16 @@ export class Game {
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     const bg = fx.bgColor(t);
     if (!fx.mirrors) { g.fillStyle = css([bg[0], bg[1], bg[2], 1]); g.fillRect(0, 0, W, H); }
+    const deco = this.deco;
+    let dv = null;
+    if (deco) {
+      deco.advance(t);
+      dv = { g, W, H, cx, cy, W2, H2, unit, unit0: Math.min(W, H) / (7.2 / (this.s.zoom || 1)), rr };
+      if (!fx.mirrors) deco.drawBg(dv);
+    }
     for (const c of fx.flashFills(t, false)) { g.fillStyle = c; g.fillRect(0, 0, W, H); }
     const pivotCol = fx.tileColor(k, t, inten);
-    if (mode !== 'off' && !fx.mirrors) {
+    if (mode !== 'off' && !fx.mirrors && !(deco && deco.bg.img)) {
       // ambient glow around the player (only for our own choreography; real levels have their own look)
       if (fx.auto) {
       proj(PXw, PYw);
@@ -395,6 +438,8 @@ export class Game {
       g.fillStyle = `rgba(94,230,168,${0.05 * this.flash})`; g.fillRect(0, 0, W, H);
       this.flash *= Math.exp(-dt * 8);
     }
+
+    if (deco) deco.draw(dv, t, false);
 
     // ---- track ----
     // flat ends so tiles butt together (round ends overlap and blotch translucent tracks)
@@ -477,6 +522,8 @@ export class Game {
       g.strokeStyle = '#5ee6a8'; g.lineWidth = 3 * dpr;
       g.beginPath(); g.arc(PX, PY, unit * (0.28 + 0.04 * Math.sin(now * 0.006)), 0, Math.PI * 2); g.stroke();
     }
+
+    if (deco) deco.draw(dv, t, true);
 
     // ---- planets ----
     proj(PXw, PYw); const PSX = PX, PSY = PY;
@@ -570,9 +617,24 @@ export class Game {
     // bloom: blur a downscaled copy of the frame and add it back on top
     let bloom = fx.bloomAt(t);
     if (fx.auto) bloom *= 0.55 + 0.7 * inten;
-    if (bloom > 0.02) this._bloom(bloom, W, H, bg);
+    if (bloom > 0.02 && this.quality < 3) this._bloom(bloom, W, H, bg);
     const flt = fx.filterCss(t);
     if (flt !== this._lastFilter) { this.cv.style.filter = flt; this._lastFilter = flt; }
+  }
+
+  // Adaptive quality: when frames run long (heavy decorated levels), draw fewer pixels.
+  // Steps: 75% resolution, 50% resolution, then also no bloom and no special blend modes.
+  _adapt(dt) {
+    this.quality = this.quality || 0;
+    this.frameMs = this.frameMs ? this.frameMs * 0.94 + dt * 1000 * 0.06 : 16.7;
+    this.adaptT = (this.adaptT || 0) + dt;
+    if (this.adaptT < 1.5 || this.frameMs < 24 || this.quality >= 3) return;
+    this.quality++;
+    this.chart._quality = this.quality; // retries of this level start at the quality it settled on
+    this.resScale = [1, 0.75, 0.5, 0.5][this.quality];
+    if (this.deco) this.deco.cheap = this.quality >= 3;
+    this._resize();
+    this.adaptT = 0; this.frameMs = 16.7;
   }
 
   _vignette(W, H) {

@@ -68,7 +68,7 @@ function hsv(h, s, v) {
 const frac = (x) => x - Math.floor(x);
 
 // ---------- tweens ----------
-class Tw {
+export class Tw {
   constructor(v) { this.a = v; this.b = v; this.t0 = -1e9; this.d = 0; this.e = linear; }
   at(t) {
     if (t <= this.t0) return this.a;
@@ -133,7 +133,7 @@ const APPEAR_ANIM = 0.45; // seconds for a tile to animate in / out
 
 // RepeatEvents: copies the tagged events on the same floor every `interval` beats
 // (or every `floorCount` floors), `repetitions` times.
-export function expandRepeats(actions) {
+export function expandRepeats(actions, kinds = VISUAL_EVENTS) {
   const reps = actions.filter((a) => a.eventType === 'RepeatEvents');
   if (!reps.length) return actions;
   const out = [...actions];
@@ -145,7 +145,7 @@ export function expandRepeats(actions) {
     const iv = Number(byFloor ? r.floorCount : r.interval) || 0;
     if (!n || iv <= 0) continue;
     for (const a of actions) {
-      if (a === r || a.floor !== r.floor || !VISUAL_EVENTS.has(a.eventType)) continue;
+      if (a === r || a.floor !== r.floor || !kinds.has(a.eventType)) continue;
       const at = String(a.eventTag ?? '').split(/\s+/);
       if (!tags.some((t) => at.includes(t))) continue;
       for (let k = 1; k <= n; k++) {
@@ -154,6 +154,19 @@ export function expandRepeats(actions) {
     }
   }
   return out;
+}
+
+// Events of the given kinds that play on their own: repeats expanded, and events that only exist to be
+// triggered by SetConditionalEvents (e.g. tagged "fail" for the loss screen) left out.
+export function liveActions(actions, kinds) {
+  const cond = new Set();
+  for (const a of actions) {
+    if (a.eventType !== 'SetConditionalEvents') continue;
+    for (const [k, v] of Object.entries(a)) if (k.endsWith('Tag') && typeof v === 'string' && v !== 'NONE') for (const t of v.split(/\s+/)) if (t) cond.add(t);
+  }
+  const ok = (a) => { const tags = String(a.eventTag ?? '').split(/\s+/).filter(Boolean); return !tags.length || !tags.every((t) => cond.has(t)); };
+  return expandRepeats(actions.filter((a) => a.eventType === 'RepeatEvents' || (kinds.has(a.eventType) && ok(a))), kinds)
+    .filter((a) => a.eventType !== 'RepeatEvents');
 }
 
 // ---------- Fx ----------
@@ -168,7 +181,7 @@ export class Fx {
     this.ticks = Math.max(0, Number(s.countdownTicks ?? 4) || 0);
     this.offset = chart.offset;
     this.energy = mode === 'off' ? null : energyEnvelope(buffer);
-    let actions = expandRepeats(level.actions || []).filter((a) => VISUAL_EVENTS.has(a.eventType));
+    let actions = liveActions(level.actions || [], VISUAL_EVENTS);
     const ownVisuals = actions.filter((a) => a.eventType !== 'AnimateTrack').length;
     this.auto = mode !== 'off' && ownVisuals < 3;
     if (mode !== 'full') actions = actions.filter((a) => !HEAVY.has(a.eventType));

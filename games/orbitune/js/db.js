@@ -1,15 +1,16 @@
-// Tiny IndexedDB wrapper. Stores: tracks (imported songs/levels), scores.
+// Tiny IndexedDB wrapper. Stores: tracks (imported songs/levels), audio, images (level decorations), scores.
 const DB = 'fa.orbitune';
 let dbp = null;
 function open() {
   if (dbp) return dbp;
   dbp = new Promise((res, rej) => {
-    const r = indexedDB.open(DB, 1);
+    const r = indexedDB.open(DB, 2);
     r.onupgradeneeded = () => {
       const d = r.result;
       if (!d.objectStoreNames.contains('tracks')) d.createObjectStore('tracks', { keyPath: 'id' });
       if (!d.objectStoreNames.contains('audio')) d.createObjectStore('audio');
       if (!d.objectStoreNames.contains('scores')) d.createObjectStore('scores');
+      if (!d.objectStoreNames.contains('images')) d.createObjectStore('images');
     };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);

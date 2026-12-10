@@ -5,6 +5,7 @@ import { Game } from './engine.js';
 import { db, loadSettings, saveSettings } from './db.js';
 import { readZip } from './zip.js';
 import { VISUAL_EVENTS, VISUAL_SETTINGS } from './fx.js';
+import { DECO_EVENTS, imageKey } from './deco.js';
 
 const $ = (s) => document.querySelector(s);
 const settings = loadSettings();
@@ -16,6 +17,42 @@ let game = null;
 
 const DIFF_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const GAMEPLAY_EVENTS = new Set(['Twirl', 'SetSpeed', 'Pause', 'Hold', 'MultiPlanet', 'FreeRoam', 'FreeRoamTwirl', 'FreeRoamRemove', 'Checkpoint', 'PositionTrack', 'AutoPlayTiles']);
+const KEEP_EVENTS = new Set([...GAMEPLAY_EVENTS, ...VISUAL_EVENTS, ...DECO_EVENTS, 'RepeatEvents', 'SetConditionalEvents', 'SetHitsound', 'PlaySound']);
+
+// image names a level uses (decorations and background), as written in the level
+function levelImageNames(level) {
+  const out = new Set();
+  if (level.settings.bgImage) out.add(String(level.settings.bgImage));
+  for (const a of level.actions) {
+    if ((a.eventType === 'AddDecoration' || a.eventType === 'MoveDecorations') && a.decorationImage) out.add(String(a.decorationImage));
+    if (a.eventType === 'CustomBackground' && a.bgImage) out.add(String(a.bgImage));
+  }
+  return [...out];
+}
+
+// decode stored/fetched images: entries [{ name, get: () => Promise<Blob>, w, h }] -> Map imageKey -> { img, w, h }
+let liveImages = null;
+async function decodeImages(entries) {
+  if (liveImages) { for (const v of liveImages.values()) try { v.img.close && v.img.close(); } catch { /* ignore */ } liveImages = null; }
+  const map = new Map();
+  let done = 0;
+  const one = async (e) => {
+    try {
+      const blob = await e.get();
+      if (!blob) return;
+      let img;
+      try { img = await createImageBitmap(blob); } catch {
+        img = new Image(); const url = URL.createObjectURL(blob); img.src = url;
+        try { await img.decode(); } finally { URL.revokeObjectURL(url); }
+      }
+      map.set(imageKey(e.name), { img, w: e.w || img.width, h: e.h || img.height });
+    } catch (err) { console.warn('image', e.name, err); }
+    if (++done % 8 === 0) busy(`Loading images… ${done}/${entries.length}`);
+  };
+  for (let i = 0; i < entries.length; i += 6) await Promise.all(entries.slice(i, i + 6).map(one));
+  liveImages = map;
+  return map;
+}
 
 // ---------------- helpers ----------------
 function busy(text) { $('#busy-text').textContent = text || 'Working…'; $('#busy').hidden = !text; }
@@ -85,7 +122,14 @@ $('#list').addEventListener('click', async (e) => {
   if (p) { unlock(); play(p.dataset.play); return; }
   const d = e.target.closest('[data-del]');
   if (d && confirm('Delete this from the iPad?')) {
+    const gone = await db.get('tracks', d.dataset.del);
     await db.del('tracks', d.dataset.del); await db.del('audio', d.dataset.del);
+    // drop images no other level uses
+    const keys = new Set(Object.values(gone?.imgs || {}).map((m) => m.key));
+    if (keys.size) {
+      for (const t of await db.all('tracks')) for (const m of Object.values(t.imgs || {})) keys.delete(m.key);
+      for (const k of keys) await db.del('images', k);
+    }
     bufferCache.delete(d.dataset.del);
     renderList();
   }
@@ -139,6 +183,7 @@ $('#in-level').addEventListener('change', async (e) => {
     }
   } catch (err) { busy(null); toast(`Could not read: ${err.message}`, 6000); return; }
   const levelsFound = all.filter((x) => /\.adofai$/i.test(x.path));
+  const existing = (await db.all('tracks')).filter((t) => t.kind === 'level');
   if (!levelsFound.length) { busy(null); toast('No .adofai file found in what you picked.', 5000); return; }
   let ok = 0; const problems = [];
   for (const [i, lf] of levelsFound.entries()) {
@@ -156,7 +201,11 @@ $('#in-level').addEventListener('change', async (e) => {
         || inDir.find((x) => x.path.split('/').pop().replace(/\.[^.]+$/, '').toLowerCase() === want.replace(/\.[^.]+$/, ''))
         || (inDir.length === 1 ? inDir[0] : null);
       const warnings = [...chart.warnings];
-      const id = uid();
+      // re-importing the same level replaces it (keeps its id, so its best score stays)
+      const s0 = level.settings;
+      const same = existing.find((t) => (t.src && t.src === lf.path) || (!t.src && t.title === (stripTags(s0.song) || name.replace(/\.adofai$/i, '')) && t.tiles === level.angles.length && (t.author || '') === stripTags(s0.author)));
+      const id = same ? same.id : uid();
+      if (same) existing.splice(existing.indexOf(same), 1);
       if (au) {
         const blob = await au.get();
         try { await decode(await blob.arrayBuffer()); } catch {
@@ -164,12 +213,25 @@ $('#in-level').addEventListener('change', async (e) => {
         }
         await db.put('audio', blob, id);
       } else warnings.push(`song file "${level.settings.songFilename || '?'}" not found — plays without music`);
+      // decoration / background images: stored once per file, shared by the levels of a pack
+      const imgs = {};
+      let missingImg = 0;
+      for (const nm of levelImageNames(level)) {
+        const meta = level.images && level.images[nm];
+        const want = (dir + (meta ? meta.file : nm).replace(/\\/g, '/')).toLowerCase();
+        const f = all.find((x) => x.path.toLowerCase() === want) || all.find((x) => x.path.toLowerCase().startsWith(dir.toLowerCase()) && x.path.toLowerCase().endsWith('/' + want.split('/').pop()));
+        if (!f) { missingImg++; continue; }
+        const key = 'img:' + f.path.toLowerCase();
+        if (!(await db.get('images', key).catch(() => null))) await db.put('images', await f.get(), key);
+        imgs[imageKey(nm)] = { key, w: meta?.w, h: meta?.h };
+      }
+      if (missingImg) warnings.push(`${missingImg} decoration image${missingImg > 1 ? 's' : ''} missing`);
       const s = level.settings;
       await db.put('tracks', {
-        id, kind: 'level', created: Date.now() + i,
+        id, kind: 'level', created: same ? same.created : Date.now() + i, src: lf.path,
         title: stripTags(s.song) || name.replace(/\.adofai$/i, ''), artist: stripTags(s.artist), author: stripTags(s.author),
-        difficulty: s.difficulty, tiles: level.angles.length, length: chart.length, hasAudio: !!au, warnings,
-        level: { settings: pickSettings(s), angles: level.angles, actions: level.actions.filter((a) => GAMEPLAY_EVENTS.has(a.eventType) || VISUAL_EVENTS.has(a.eventType) || a.eventType === 'RepeatEvents') },
+        difficulty: s.difficulty, tiles: level.angles.length, length: chart.length, hasAudio: !!au, warnings, imgs,
+        level: { settings: pickSettings(s), angles: level.angles, actions: level.actions.filter((a) => KEEP_EVENTS.has(a.eventType)) },
       });
       ok++;
     } catch (err) {
@@ -182,7 +244,8 @@ $('#in-level').addEventListener('change', async (e) => {
   renderList();
 });
 function pickSettings(s) {
-  const keep = ['bpm', 'offset', 'pitch', 'volume', 'countdownTicks', 'songFilename', 'song', 'artist', 'author', 'separateCountdownTime', ...VISUAL_SETTINGS];
+  const keep = ['bpm', 'offset', 'pitch', 'volume', 'countdownTicks', 'songFilename', 'song', 'artist', 'author', 'separateCountdownTime',
+    'hitsound', 'hitsoundVolume', 'bgImage', 'bgImageColor', 'bgDisplayMode', ...VISUAL_SETTINGS];
   const o = {}; for (const k of keep) if (k in s) o[k] = s[k]; return o;
 }
 
@@ -217,6 +280,14 @@ async function play(key) {
     }
     const chart = compileLevel(level);
     chart.level = level; // visual events and settings for the effects
+    if (kind === 'l') {
+      const t = await db.get('tracks', id);
+      const ent = Object.entries(t.imgs || {});
+      if (ent.length && settings.effects !== 'off') {
+        busy(`Loading images… 0/${ent.length}`);
+        chart.images = await decodeImages(ent.map(([nm, m]) => ({ name: nm, w: m.w, h: m.h, get: () => db.get('images', m.key) })));
+      }
+    }
     busy(null);
     startGame(chart, buffer, title, key);
   } catch (err) {
@@ -248,6 +319,7 @@ function startGame(chart, buffer, title, key, startHit = 0) {
     onPauseRequest() { pauseMenu(chart, buffer, title, key); },
   });
   game.start();
+  if (params.has('level')) window.__game = game; // dev/test hook
   $('#btn-pause').onclick = () => pauseMenu(chart, buffer, title, key);
 }
 
@@ -416,6 +488,15 @@ async function devLevel(url, song) {
   const level = parseLevel(await (await fetch(url)).text());
   const chart = compileLevel(level); chart.level = level;
   let buffer = null; try { if (song) buffer = await loadBuffer('dev', song); } catch (e) { console.error(e); }
+  const names = levelImageNames(level);
+  if (names.length) {
+    const base = new URL(url, location.href);
+    chart.images = await decodeImages(names.map((nm) => {
+      const m = level.images && level.images[nm];
+      return { name: nm, w: m?.w, h: m?.h, get: async () => { const r = await fetch(new URL(m ? m.file : nm, base)); return r.ok ? r.blob() : null; } };
+    }));
+    busy(null);
+  }
   if (params.has('from')) { const t = Number(params.get('from')); const k = chart.hits.findIndex((h) => h.time >= t); startGame(chart, buffer, 'dev', 'dev:' + url, Math.max(0, k)); }
   else startGame(chart, buffer, 'dev', 'dev:' + url);
 }

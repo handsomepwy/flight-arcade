@@ -105,7 +105,14 @@ export function parseLevel(text) {
   if (!angles || angles.length < 2) throw new Error('level has no path');
   const actions = (Array.isArray(j.actions) ? j.actions : [])
     .filter((a) => a && typeof a.floor === 'number' && a.eventType && a.active !== false);
-  return { settings, angles, actions };
+  // newer levels keep decorations in their own list; those without a floor are placed globally
+  if (Array.isArray(j.decorations)) {
+    for (const d of j.decorations) if (d && d.eventType && d.active !== false) actions.push(typeof d.floor === 'number' ? d : { ...d, floor: 0, relativeTo: d.relativeTo === 'Tile' ? 'Global' : d.relativeTo });
+  }
+  const out = { settings, angles, actions };
+  // added by tools/pack-adofai.mjs: { "<name in level>": { file: "<file in zip>", w, h } } (original pixel size)
+  if (j.orbituneImages && typeof j.orbituneImages === 'object') out.images = j.orbituneImages;
+  return out;
 }
 
 // ---------- compile ----------
